@@ -1,224 +1,213 @@
 <p align="center">
-  <img src="screenshots/index1.png" alt="Tyranor Next" width="900" />
+  <img src="screenshots/index1.png" alt="Universal VN" width="900" />
 </p>
 
 <p align="center">
-  一款安卓原生的多内核模拟器 - 具体功能与兼容边界见 <a href="SPEC.md">SPEC.md</a>。
+  An Android-native multi-engine visual novel player. For features and compatibility limits, see <a href="SPEC.md">SPEC.md</a>.
 </p>
 
-圣诞版桌面名称为 Tyranor Xmas，默认使用圣诞图标，保留经典图标选项。升级后首次启动会临时展示「游戏画框」主题，下次冷启动恢复原配置。
+The Christmas edition's desktop name is Universal VN Xmas and uses the Christmas icon by default; the classic icon option is kept. After an upgrade, the first cold start temporarily shows the "game frame" theme; the next cold start restores your previous configuration.
 
 <p align="center">
-  <img src="https://img.shields.io/badge/QQ%E7%BE%A4-364439133-1EBAFC" alt="QQ群">
-  <a href="https://t.me/tyranornext"><img src="https://img.shields.io/badge/%E9%A3%9E%E6%9C%BA%E9%A2%91%E9%81%93-@tyranornext-26A5E4?logo=telegram&logoColor=white" alt="飞机频道"></a>
-  <a href="https://github.com/SIRENA-Core/Tyranor-Next/releases"><img src="https://img.shields.io/github/v/release/SIRENA-Core/Tyranor-Next?color=blue" alt="release"></a>
-  <a href="https://github.com/SIRENA-Core/Tyranor-Next/blob/main/LICENSE"><img src="https://img.shields.io/github/license/SIRENA-Core/Tyranor-Next?color=blue" alt="license"></a>
+  <img src="screenshots/index2.png" alt="Universal VN" width="900" />
 </p>
 
-
-默认主题界面（浅色）
+Multiple themes (old screenshots; does not include the light/dark comparison or new themes)
 <p align="center">
-  <img src="screenshots/index2.png" alt="Tyranor Next" width="900" />
+  <img src="screenshots/index3.png" alt="Universal VN" width="900" />
 </p>
 
-多种不同风格主题（旧截图，不包含深浅色模式对比与新主题）
+Many personalization options (partial)
 <p align="center">
-  <img src="screenshots/index3.png" alt="Tyranor Next" width="900" />
+  <img src="screenshots/index4.png" alt="Universal VN" width="900" />
 </p>
 
-多种个性化设置（部分展示）
+More extension features (partial; for third-party plugin support, see [docs/第三方APK运行时模块接入指南.md](docs/第三方APK运行时模块接入指南.md))
 <p align="center">
-  <img src="screenshots/index4.png" alt="Tyranor Next" width="900" />
+  <img src="screenshots/index5.png" alt="Universal VN" width="900" />
 </p>
 
-更多拓展功能（部分展示，第三方插件支持见 [docs/第三方APK运行时模块接入指南.md](docs/第三方APK运行时模块接入指南.md)）
+Image upscaling (shared filter chain; historical configuration screenshot. For the principles, integration scope and verification boundaries, see [Graphics filter notes](docs/graphics-filters.md))
 <p align="center">
-  <img src="screenshots/index5.png" alt="Tyranor Next" width="900" />
+  <img src="screenshots/index6.png" alt="Universal VN" width="900" />
 </p>
 
-画面超分（共用画质滤镜链，历史配置截图；原理、接入范围与验证边界见 [画质滤镜说明](docs/graphics-filters.md)）
-
-<p align="center">
-  <img src="screenshots/index6.png" alt="Tyranor Next" width="900" />
-</p>
-
-## 感谢各位贡献者们！一起成为光吧！
+## Thanks to all contributors!
 
 <a href="https://github.com/SIRENA-Core/Tyranor-Next/graphs/contributors">
   <img src="https://contrib.rocks/image?repo=SIRENA-Core/Tyranor-Next" />
 </a>
 
-## 支持范围
+## Supported scope
 
-### 引擎与游戏类型
+### Engines and game types
 
-| 游戏类型                 | 典型识别特征                                                              | 运行环境 |
+| Game type | Typical identifying features | Runtime |
 | -------------------- | ------------------------------------------------------------------- | --- |
-| Kirikiri / Kirikiri2 | `.xp3`、`startup.tjs`                                                | 内置引擎 |
-| ONScripter           | `nscript.dat`、`.nsa`                                                | 内置引擎 |
-| Artemis              | `system.ini`、`.pfs`                                                 | 内置引擎 |
-| SiglusEngine         | `Gameexe.dat`/`Gameexe.ini`、`Scene.pck`（根或 `Data/`）                | 内置引擎 |
-| RealLive             | 有效的 `SEEN.TXT`（检查全部 10,000 个目录项），或 `Gameexe.ini` + 非空 `SEEN####.TXT` | 内置引擎 |
-| AVG32                | `Gameexe.ini` + `SEEN.TXT`（`PACL`）或 `SEEN###.TXT`（`TPC32`）          | 内置引擎 |
-| UK2（PC-98）          | `UK2.CFG`、`*.MES`（`<< UK2 TEXT Ver1.00 >>` 头）                       | 内置引擎 |
-| FVP                  | `*.hcb`/`*.bch` 脚本、`graph.bin`/`voice.bin` 等资源包                   | 内置引擎 |
-| CMVS                 | `data/pack/script.cpz` + `start.ps3/ps2/pss`，可在单游戏引擎设置指定启动配置 | 内置引擎 |
-| System35             | `*.ALD`（`SA.ALD` 等；根目录或 `GAMEDATA/`）、`System39.ain`/`System39.ini`/`*.wai`/`*.bgi`/`*.alk` | 内置引擎 |
-| System4              | `System40.ini` 或 `AliceStart.ini`（根目录；`*.ain` 为辅助特征）                    | 内置引擎 |
-| SystemNNN            | 游戏目录下的 `spt/sys.spt`（不区分大小写）                            | 内置引擎 |
-| Ethornell / BGI      | 根目录的 `system.arc` 或 `system.<语言>.arc` 含 BGI 启动脚本 `ipl._bp` | 内置引擎 |
-| SoftPAL              | `data/archive.dat`；根 `archive.dat`/`Script.src`；根 `data.pac`/`csv.pac` + 根 `koikake.exe`、根 `PAL.dll` 或根下 `dll/Pal.dll`；`File/Text/Mem/Point.dat` 至少三类。已有引擎的判据优先 | 内置引擎 |
-| YU-RIS               | `yscfg.dat`、`pac/*.ypf`、`YS*.DLL`、`.ymv`                          | 外置 APK 引擎模块 |
-| CatSystem2           | `config/startup.xml`、`*.int`、`*.cst`、`*.hg3`、`*.kcs` 等组合         | 外置 Winlator（仅限扫描入库） |
-| TyranoBuilder        | `index.html`、`tyrano/`                                              | 内置引擎 |
-| EasyRPG              | RPG Maker 2000／2003 的 `RPG_RT.ldb` + `RPG_RT.lmt`，或 EasyRPG 格式的 `Easy_RT.edb` + `Easy_RT.emt`（同一根目录，文件名不区分大小写） | 外置 APK 引擎模块 |
-| RPG Maker XP         | `.rgssad`、`Game.ini` + `Data/*.rxdata`                              | 外置 APK 引擎模块 |
-| RPG Maker VX         | `.rgss2a`、`Game.ini` + `Data/*.rvdata`                              | 外置 APK 引擎模块 |
-| RPG Maker VX Ace     | `.rgss3a`、`Game.ini` + `Data/*.rvdata2`                             | 外置 APK 引擎模块 |
-| mkxp-z               | 用户选择/内部别名 `internal.mkxp-z`                                         | 外置 APK 引擎模块 |
-| RPG Maker MV         | `www/`、`js/rpg_core.js`                                             | 内置引擎 |
-| RPG Maker MZ         | `www/`、`js/rmmz_core.js`                                            | 内置引擎 |
-| VN                   | `globalData.vndata`                                                 | 内置引擎 |
-| WebOther             | 通用 `index.html` 网页游戏                                                | 内置引擎 |
-| Ren'Py               | `.rpa`、`game/script.rpy`、`game/options.rpy`、`renpy/` + `.rpy/.rpyc` | 外置 APK 引擎模块 |
-| Ruffle / Flash       | 顶层 `.swf`；根 `index.html/index.htm` + 唯一 SWF 的叶子目录                   | 外置 APK 引擎模块 |
-| Godot 3 / 4          | 共享存储中每个游戏目录放一个小写 `.pck` 游戏包，按文件头区分大版本 | 外置 APK 引擎模块 |
-| MAGES.（impacto）    | 按精确大小写识别 profile，规则优先取自已安装的宿主：上游 profile 看根目录条目（如 `mo6tw` 的 `SYSTEM.CPK`、`SCRIPT.cls`），Windows／Steam 版《秋之回忆6》看根目录 `game.exe` 与 `data/` 里的 `script.cpk`、`mes00.cpk`，Steam 版 STEINS;GATE 看 `Game.exe` 与 `USRDIR/` 里的 `script.mpk`、`system.mpk`；像 MAGES. 但没有 profile 的目录列为「暂不支持」，可尝试运行 | 外置 APK 引擎模块 |
-| ShiinaRio            | 根目录同时有 `RIO.INI` 和 WARC 1.0–1.7 的 `.war` 封包（文件名不区分大小写） | 外置 APK 引擎模块 |
-| AGE                  | 根目录存在 `S4IC` 头的 `SYS4INI.BIN`（排除 `XSYS4`）；匹配宿主 `tyn/profiles.json`（回退内置 13 作品）或同目录含 `.alf` 封包 | 外置 APK 引擎模块 |
-| Majiro               | 游戏根目录有 Majiro V1/V2/V3 格式的 `.arc` 或 `start.mjo` | 外置 APK 引擎模块 |
-| Minori               | 根目录存在 `scr.paz` 与至少 2 个伴生核心 `.paz`（`bg/sys/bgm/voice/se/mov/st.paz`，忽略大小写），且全部通过 PAZ（v1+ 36 字节 / v0 4 字节）XOR 与 8 字节对齐头部校验 | 外置 APK 引擎模块 |
-| N2System             | 优先匹配宿主清单，未安装时使用内置表。具备脚本和配套资源的表外目录标注为未验证，可尝试启动，不保证可玩 | 外置 N2System 宿主 APK（Android 11+，[v0.1.0](https://github.com/SIRENA-Core/Tyranor-Next-N2System/releases/tag/v0.1.0) 起，可在引擎页获取和检查更新）。全局与单游戏引擎设置可调画面拉伸、帧率上限、交换手柄确认 / 取消键与渲染后端偏好 |
-| AI5WIN               | 根目录存在 `AI5WIN.INI` / `AI5ENG.INI` / `syuusaku.ini` / `aiwin.ini`（忽略大小写）且同目录有 `.arc` / `.awd` 封包、`START.MES` 或 AI5 系 EXE；按 `[CONFIG]` 的 `TITLE`（含 Shift_JIS）推断 `--game` 档案（`yuno` / `yuno-eng` / `shuusaku` 等） | 外置 AI5WIN 宿主 APK（[v0.1.2](https://github.com/SIRENA-Core/Tyranor-Next-AI5WIN/releases/tag/v0.1.2) 起，可在引擎页获取和检查更新），校验宿主签名证书；共享存储由宿主引导授权；存档写游戏目录 |
-| PSP                  | `.pbp`、`.cso`、`.iso`、`.chd`                                         | 外置模拟器 |
-| Nintendo Switch      | `.nsp`、`.xci`、`.nca`、`.nro`                                         | 外置模拟器 |
+| Kirikiri / Kirikiri2 | `.xp3`, `startup.tjs` | Built-in engine |
+| ONScripter | `nscript.dat`, `.nsa` | Built-in engine |
+| Artemis | `system.ini`, `.pfs` | Built-in engine |
+| SiglusEngine | `Gameexe.dat`/`Gameexe.ini`, `Scene.pck` (in root or `Data/`) | Built-in engine |
+| RealLive | A valid `SEEN.TXT` (all 10,000 directory entries are checked), or `Gameexe.ini` + non-empty `SEEN####.TXT` | Built-in engine |
+| AVG32 | `Gameexe.ini` + `SEEN.TXT` (`PACL`) or `SEEN###.TXT` (`TPC32`) | Built-in engine |
+| UK2 (PC-98) | `UK2.CFG`, `*.MES` (with `<< UK2 TEXT Ver1.00 >>` header) | Built-in engine |
+| FVP | `*.hcb`/`*.bch` scripts, resource packs such as `graph.bin`/`voice.bin` | Built-in engine |
+| CMVS | `data/pack/script.cpz` + `start.ps3/ps2/pss`; the launch configuration can be chosen in per-game engine settings | Built-in engine |
+| System35 | `*.ALD` (`SA.ALD` etc.; in root or `GAMEDATA/`), `System39.ain`/`System39.ini`/`*.wai`/`*.bgi`/`*.alk` | Built-in engine |
+| System4 | `System40.ini` or `AliceStart.ini` (in root; `*.ain` is a supporting feature) | Built-in engine |
+| SystemNNN | `spt/sys.spt` in the game directory (case-insensitive) | Built-in engine |
+| Ethornell / BGI | `system.arc` or `system.<language>.arc` in root containing the BGI startup script `ipl._bp` | Built-in engine |
+| SoftPAL | `data/archive.dat`; root `archive.dat`/`Script.src`; root `data.pac`/`csv.pac` + root `koikake.exe`, root `PAL.dll`, or `dll/Pal.dll` under root; at least three of `File/Text/Mem/Point.dat`. Matches from an existing engine take priority | Built-in engine |
+| YU-RIS | `yscfg.dat`, `pac/*.ypf`, `YS*.DLL`, `.ymv` | External APK engine module |
+| CatSystem2 | A combination of `config/startup.xml`, `*.int`, `*.cst`, `*.hg3`, `*.kcs`, etc. | External Winlator (scan and import only) |
+| TyranoBuilder | `index.html`, `tyrano/` | Built-in engine |
+| EasyRPG | RPG Maker 2000/2003 `RPG_RT.ldb` + `RPG_RT.lmt`, or EasyRPG-format `Easy_RT.edb` + `Easy_RT.emt` (same root directory; filenames are case-insensitive) | External APK engine module |
+| RPG Maker XP | `.rgssad`, `Game.ini` + `Data/*.rxdata` | External APK engine module |
+| RPG Maker VX | `.rgss2a`, `Game.ini` + `Data/*.rvdata` | External APK engine module |
+| RPG Maker VX Ace | `.rgss3a`, `Game.ini` + `Data/*.rvdata2` | External APK engine module |
+| mkxp-z | User-selected / internal alias `internal.mkxp-z` | External APK engine module |
+| RPG Maker MV | `www/`, `js/rpg_core.js` | Built-in engine |
+| RPG Maker MZ | `www/`, `js/rmmz_core.js` | Built-in engine |
+| VN | `globalData.vndata` | Built-in engine |
+| WebOther | Generic web games with `index.html` | Built-in engine |
+| Ren'Py | `.rpa`, `game/script.rpy`, `game/options.rpy`, `renpy/` + `.rpy/.rpyc` | External APK engine module |
+| Ruffle / Flash | Top-level `.swf`; root `index.html/index.htm` + a leaf directory with a single SWF | External APK engine module |
+| Godot 3 / 4 | One lowercase `.pck` game package per game directory in shared storage; the major version is read from the file header | External APK engine module |
+| MAGES. (Impacto) | Profiles are matched by exact case. Rules are taken from the installed host when available: upstream profiles check root entries (e.g. `SYSTEM.CPK` and `SCRIPT.cls` for `mo6tw`); the Windows/Steam version of Memories Off 6 checks `game.exe` and `data/` with `script.cpk` and `mes00.cpk`; the Steam version of STEINS;GATE checks `Game.exe` and `USRDIR/` with `script.mpk` and `system.mpk`. Directories that look like MAGES. but have no profile are listed as "not yet supported" and can still be tried | External APK engine module |
+| ShiinaRio | Root contains both `RIO.INI` and a WARC 1.0–1.7 `.war` archive (filenames are case-insensitive) | External APK engine module |
+| AGE | Root contains `SYS4INI.BIN` with an `S4IC` header (excluding `XSYS4`); matches the host's `tyn/profiles.json` (falls back to 13 built-in titles), or a `.alf` archive in the same directory | External APK engine module |
+| Majiro | Root contains a Majiro V1/V2/V3 `.arc`, or `start.mjo` | External APK engine module |
+| Minori | Root contains `scr.paz` and at least two companion core `.paz` files (`bg/sys/bgm/voice/se/mov/st.paz`, case-insensitive), all passing the PAZ XOR and 8-byte-aligned header checks (v1+ 36 bytes / v0 4 bytes) | External APK engine module |
+| N2System | Matches the host manifest first; falls back to the built-in table when the host is not installed. Directories outside the table that have scripts and matching resources are marked unverified and can be launched, but playability is not guaranteed | External N2System host APK (Android 11+; from [v0.1.0](https://github.com/SIRENA-Core/Tyranor-Next-N2System/releases/tag/v0.1.0), can be fetched and checked for updates on the Engines page). Global and per-game engine settings control screen stretch, frame rate cap, swapping the gamepad confirm/cancel buttons, and rendering backend preference |
+| AI5WIN | Root contains `AI5WIN.INI` / `AI5ENG.INI` / `syuusaku.ini` / `aiwin.ini` (case-insensitive) and the same directory has an `.arc` / `.awd` archive, `START.MES`, or an AI5-family EXE. The `--game` archive is inferred from `TITLE` in `[CONFIG]` (including Shift_JIS), e.g. `yuno` / `yuno-eng` / `shuusaku` | External AI5WIN host APK (from [v0.1.2](https://github.com/SIRENA-Core/Tyranor-Next-AI5WIN/releases/tag/v0.1.2), can be fetched and checked for updates on the Engines page). The host's signing certificate is verified. Shared storage is authorized through the host bootstrap. Saves are written to the game directory |
+| PSP | `.pbp`, `.cso`, `.iso`, `.chd` | External emulator |
+| Nintendo Switch | `.nsp`, `.xci`, `.nca`, `.nro` | External emulator |
 
-- **内置引擎**随应用提供，无需另行安装。
-- **外置 APK 引擎模块**需单独安装。可从引擎页、模块设置或游戏操作打开外部下载链接，启动时缺少模块也会提供获取入口。支持更新检查的模块会显示「下载最新版本」，点击打开项目发布页。安装后返回应用会重新检查版本。
-- **外置模拟器**需单独安装，启动游戏时会跳转到对应的模拟器。
+- **Built-in engines** ship with the app and need no separate installation.
+- **External APK engine modules** must be installed separately. You can open the external download link from the Engines page, module settings, or game actions; if a module is missing at launch, the app also offers a way to get it. Modules that support update checks show "Download latest version", which opens the project's release page. Returning to the app after installing rechecks the version.
+- **External emulators** must be installed separately; launching a game hands off to the matching emulator.
 
-### 平台与文件要求
+### Platform and file requirements
 
-- Android 8.0（API 26）及以上。
-- 当前原生引擎库仅提供 `arm64-v8a`，设备需为 64 位 ARM 架构。
-- 游戏目录需位于 Android 可访问的本地存储，并通过系统文件选择器（SAF）授权。需要直接读取共享存储的引擎会在权限不足时引导授权：Android 8–10 使用系统的应用存储权限，Android 11 及以上使用「所有文件访问」。Android 10 的「下载」入口可通过 MediaStore 解析已索引的本地游戏目录。
-- 实际兼容性取决于游戏使用的引擎版本、封包/加密方式和脚本特性；特殊修改版可能需要调整引擎设置或补丁。
-- **BGI 剧情乱码**时，在单游戏设置中将剧情文本编码改为「自动」或指定编码，退出游戏后重开。混排人名、回看和带英文标点的中文短句建议用自动。旧版全局 Shift-JIS 升级后按自动处理，GBK 和单游戏选择保留。需要固定 Shift-JIS 时，在新版重新选择并保存。
+- Android 8.0 (API 26) and above.
+- The native engine libraries currently ship only for `arm64-v8a`, so the device must be a 64-bit ARM device.
+- Game directories must be in local storage that Android can access and must be authorized through the Storage Access Framework (SAF). Engines that read shared storage directly guide you through authorization when permissions are insufficient: Android 8–10 uses the system app storage permission; Android 11 and above uses "All files access". On Android 10, the Downloads entry can resolve indexed local game directories through MediaStore.
+- Actual compatibility depends on the game's engine version, archive/encryption method, and script features. Special modified versions may require adjusting engine settings or patches.
+- **Garbled BGI story text**: in per-game settings, change the story text encoding to "Auto" or a specific encoding, then exit and reopen the game. Auto is recommended for mixed character names, backlog, and short Chinese sentences with English punctuation. The old global Shift-JIS setting is treated as Auto after upgrading; GBK and per-game choices are kept. If you need a fixed Shift-JIS, select it again and save in the new version.
 
-### 诊断日志
+### Diagnostic logs
 
-在「工具 → 日志诊断工具」可查看近期应用错误、内置引擎故障和可用的崩溃记录。列表支持按来源、级别和时间筛选，启动诊断 ID 可串联同一次启动的记录。日志仅保存在本机，最多保留 7 天，应用私有诊断文件总上限为 32 MiB。可手动导出脱敏 ZIP 或清空记录；并发轮转导致列表无法完整读取时可重试，不会将读取失败显示为空记录。诊断不包含全量原生日志，外置播放器的运行期错误仍需由对应应用提供。 [诊断范围](SPEC.md#诊断日志)
+Under "Tools → Log diagnostics" you can view recent app errors, built-in engine failures, and available crash records. The list can be filtered by source, level, and time; the startup diagnostic ID links records from the same launch. Logs are stored only on this device, kept for at most 7 days, and the total limit for the app's private diagnostic files is 32 MiB. You can export a redacted ZIP manually or clear the records. If concurrent rotation prevents the list from being read in full, retry; a read failure is never shown as an empty list. Diagnostics do not include full native logs; runtime errors in external players still need to be reported by the corresponding app. [Diagnostic scope](SPEC.md#诊断日志)
 
-## 参与贡献
+## Contributing
 
-欢迎参与项目开发与维护！
+Contributions to development and maintenance are welcome!
 
-在提交 Pull Request 前，请先阅读务必阅读遵守 [贡献指南](./CONTRIBUTING.md)。
-如果不符合贡献指南的要求，可能会被拒绝合并。
-代码务必符合项目整体风格，避免引入新的问题。
-提交前请务必使用项目内AGENTS.md文件内的审核方式进行提交前审核。
-如果代码一眼丁真，一定拒绝合并。
+Before opening a pull request, please read the [contribution guide](./CONTRIBUTING.md).
+Pull requests that do not meet the contribution guide may be rejected.
+Code must match the overall project style and must not introduce new problems.
+Run the review process described in AGENTS.md before submitting.
+If code looks obviously wrong at a glance, it will be rejected.
 
-## 技术架构
+## Technical architecture
 
-开发与维护文档：[仓库规范](AGENTS.md) · [架构说明](ARCHITECTURE.md) · [功能规格与验收清单](SPEC.md) · [领域术语](CONTEXT.md) · [内置引擎宿主接入指南](docs/内置引擎宿主接入指南.md) · [变更记录](CHANGELOG.md)。专题方案与 `.archify/` 图表保留其生成时的上下文；当前实现以源码及上述架构/规格说明为准。
+Development and maintenance docs: [Repository guidelines](AGENTS.md) · [Architecture](ARCHITECTURE.md) · [Feature spec and acceptance checklist](SPEC.md) · [Domain glossary](CONTEXT.md) · [Built-in engine host integration guide](docs/内置引擎宿主接入指南.md) · [Changelog](CHANGELOG.md). Topic plans and the `.archify/` diagrams keep the context they were generated in; the current implementation is defined by the source code and the architecture and spec documents above.
 
+## Visual documentation
 
-## 可视化文档
+The `.archify/` directory contains a set of interactive diagrams generated from the current code and checked automatically (schema validation + real browser rendering). Each one is a self-contained HTML file that you can open directly in a browser to zoom, search/focus nodes, switch light/dark themes, and export images. Each directory also keeps an editable `candidate.json` source and a validation receipt, so the diagrams can be re-rendered with the archify skill.
 
-`.archify/` 下随仓库提供一组基于当前代码生成、经自动化校验（schema 校验 + 真实浏览器渲染检查）的交互式图表：均为自包含 HTML，浏览器直接打开即可缩放、检索/聚焦节点、切换深浅主题并导出图片；每个目录内同时保留可编辑的 `candidate.json` 源数据与校验回执，可配合 archify skill 重新渲染。
-
-| 图表 | 类型 | 覆盖内容 |
+| Diagram | Type | Covers |
 | --- | --- | --- |
-| [系统总览](.archify/架构图-系统总览-20261006-022735/architecture-overview.html) | 架构图 | 三层架构、主进程 / 引擎进程族边界、外置模块与模拟器、在线服务集成 |
-| [引擎运行时与原生插件体系](.archify/架构图-引擎运行时-20261006-022735/architecture-engine-runtime.html) | 架构图 | 插件供给链、宿主与 JNI 桥接、预编译运行库、Rust XP3 与 Web 壳 |
-| [应用功能地图](.archify/功能图-应用功能地图-20261006-022735/architecture-feature-map.html) | 功能图 | 六大功能域 × 18 项能力及对应实现组件 |
-| [游戏扫描与入库流程](.archify/流程图-游戏扫描入库-20261006-022735/workflow-scan-import.html) | 流程图 | SAF 授权、目录遍历、引擎识别优先链、差量合并与 Room 落库 |
-| [游戏启动编排流程](.archify/流程图-游戏启动编排-20261006-022735/workflow-launch-orchestration.html) | 流程图 | 四级分流（安卓 / 模拟器 / 外置模块 / 内置引擎）与启动前确认 |
-| [KiriKiri 启动请求时序](.archify/时序图-KiriKiri启动-20261006-022735/sequence-kirikiri-launch.html) | 时序图 | 插件保障 → SAF 镜像 → Intent → JNI 桥接 → TVP 就绪全链路 |
-| [游戏库数据与封面管线](.archify/数据流图-游戏库与封面-20261006-022735/dataflow-library-covers.html) | 数据流图 | 采集、识别、Room 权威存储、prefs 镜像、封面缓存与消费方 |
-| [RPG Maker MV/MZ 存档生命周期](.archify/生命周期图-存档互通-20261006-022735/lifecycle-save-interop.html) | 生命周期图 | 互通同步、格式转化、延迟回前台与中止等状态 |
+| [System overview](.archify/架构图-系统总览-20261006-022735/architecture-overview.html) | Architecture | Three-layer architecture, main process / engine process boundaries, external modules and emulators, online service integration |
+| [Engine runtime and native plugin system](.archify/架构图-引擎运行时-20261006-022735/architecture-engine-runtime.html) | Architecture | Plugin supply chain, host and JNI bridge, prebuilt runtime libraries, Rust XP3 and Web shell |
+| [App feature map](.archify/功能图-应用功能地图-20261006-022735/architecture-feature-map.html) | Feature map | 6 feature areas × 18 capabilities and their implementing components |
+| [Game scan and import flow](.archify/流程图-游戏扫描入库-20261006-022735/workflow-scan-import.html) | Flow chart | SAF authorization, directory traversal, engine detection priority chain, incremental merge and Room storage |
+| [Game launch orchestration flow](.archify/流程图-游戏启动编排-20261006-022735/workflow-launch-orchestration.html) | Flow chart | Four-way routing (Android / emulator / external module / built-in engine) and confirmation before launch |
+| [KiriKiri launch request sequence](.archify/时序图-KiriKiri启动-20261006-022735/sequence-kirikiri-launch.html) | Sequence diagram | Full chain: plugin assurance → SAF mirror → Intent → JNI bridge → TVP ready |
+| [Game library data and cover pipeline](.archify/数据流图-游戏库与封面-20261006-022735/dataflow-library-covers.html) | Data flow | Collection, detection, Room as the authoritative store, prefs mirror, cover cache and consumers |
+| [RPG Maker MV/MZ save lifecycle](.archify/生命周期图-存档互通-20261006-022735/lifecycle-save-interop.html) | Lifecycle diagram | Interop sync, format conversion, deferred resume on foreground, and abort states |
 
-## 构建
+## Build
 
-Gradle 每次在线构建都会自动从 [krkrwgpu3-android Release](https://github.com/SIRENA-Core/krkrwgpu3-android/releases) 解析最新发布的 Release（标签须为 `native-arm64-*`），下载 arm64-v8a 的 `libkrkrwgpu3.so` 并按该 Release 的 `SHA256SUMS` 校验；解析结果记录在 `build/krkrwgpu3-runtime/runtime.properties`。可提前运行 `./gradlew fetchKrkrWgpu3Runtime`；`--offline` 复用上次校验缓存。详见[离线构建与更新](docs/standards/build-and-release.md#krkrwgpu3-运行库)。
+On every online build, Gradle automatically resolves the latest release from [krkrwgpu3-android Releases](https://github.com/SIRENA-Core/krkrwgpu3-android/releases) (the tag must be `native-arm64-*`), downloads the arm64-v8a `libkrkrwgpu3.so`, and verifies it against that release's `SHA256SUMS`. The resolved result is recorded in `build/krkrwgpu3-runtime/runtime.properties`. You can run `./gradlew fetchKrkrWgpu3Runtime` in advance; `--offline` reuses the last verified cache. See [Offline builds and updates](docs/standards/build-and-release.md#krkrwgpu3-运行库).
 
-SystemNNN 运行库按固定版本从 [SystemNNN-Emberfall Release](https://github.com/SIRENA-Core/SystemNNN-Emberfall/releases/tag/native-arm64-810a494-3) 下载 arm64-v8a 单库 `libsystemnnn.so`，按[锁定的 SHA-256](gradle/systemnnn.properties) 校验。可提前运行 `./gradlew fetchSystemNnnRuntime`，详见 [SystemNNN 运行库](docs/standards/build-and-release.md#systemnnn-运行库)。
+The SystemNNN runtime is downloaded at a pinned version from the [SystemNNN-Emberfall Release](https://github.com/SIRENA-Core/SystemNNN-Emberfall/releases/tag/native-arm64-810a494-3) as the single arm64-v8a library `libsystemnnn.so`, and verified against the [locked SHA-256](gradle/systemnnn.properties). You can run `./gradlew fetchSystemNnnRuntime` in advance. See [SystemNNN runtime](docs/standards/build-and-release.md#systemnnn-运行库).
 
-本地打包 APK 或运行 App lint 前，按 [Siglus 运行库说明](engine/patches/siglus/README.md) 准备运行库产物。Android CI 与 Beta 发版在构建时从上游 `main` 编译 Siglus 运行库。
+To build a local APK or run App lint, prepare the runtime artifacts described in the [Siglus runtime notes](engine/patches/siglus/README.md) first. The Android CI and beta release builds compile the Siglus runtime from upstream `main` during the build.
 
 ```bash
-# 编译 Debug APK
+# Build the debug APK
 ./gradlew assembleDebug --no-daemon
 ```
 
-产物位于 `app/build/outputs/apk/debug/`。应用层和引擎层均使用 Android SDK 平台 `android-37.2`。
+The output is in `app/build/outputs/apk/debug/`. Both the app and engine layers use the Android SDK platform `android-37.2`.
 
-CI 使用 JDK 17。Gradle Wrapper 9.9.3 与 AGP 9.5.3 使用 Build Tools 37.0.0，JNI 桥使用 NDK 30.0.16248370 与 CMake 4.1.2。Windows 使用 `./gradlew.bat`。JVM 回归运行 `./gradlew testDebugUnitTest --no-daemon`。SDK 安装与锁定 NDK r28 的流程见[构建配置](docs/standards/build-and-release.md#android-sdk-与原生工具链)，设备验收边界见 [AGENTS.md](AGENTS.md#构建)。除 krkrwgpu3、SystemNNN 与 Siglus 外，其余随包运行库使用仓库内的预编译文件。
+CI uses JDK 17. The Gradle Wrapper 9.9.3 and AGP 9.5.3 use Build Tools 37.0.0; the JNI bridge uses NDK 30.0.16248370 and CMake 4.1.2. On Windows, use `./gradlew.bat`. Run JVM regression tests with `./gradlew testDebugUnitTest --no-daemon`. For the SDK installation and the locked NDK r28 process, see [Build configuration](docs/standards/build-and-release.md#android-sdk-与原生工具链). For device acceptance boundaries, see [AGENTS.md](AGENTS.md#构建). Apart from krkrwgpu3, SystemNNN, and Siglus, the bundled runtime libraries are prebuilt files in the repository.
 
-## 目录结构
+## Directory structure
 
 ```
 app/
 ├── src/main/java/com/tyranor/next/
-│   ├── core/      功能抽象层：扫描、启动、引擎模块、封面、游玩状态、存档、补丁、拆封包、配置、授权、网络（各域共享 HTTP 层）、更新
-│   ├── ui/        界面 UI 交互层：主界面、游戏页、设置页、弹窗、公共组件
-│   └── theme/     Compose / Miuix 主题、色调、深浅色适配
-├── src/main/assets/rtp/    App 自有 RTP 资源
-├── src/main/nativeplugins/ 插件 manifest 与 app-only 插件源头
-├── build/generated/assets/ 构建生成的 engine/ 共享脚本与 nativeplugins/ 插件资产（.zip.xz）
-├── schemas/                Room schema（随代码提交）
-└── src/{test,androidTest,releaseProbe}/ JVM、设备与 release probe 测试
+│   ├── core/      Functional abstraction layer: scanning, launching, engine modules, covers, play status, saves, patches, archive unpacking, settings, authorization, networking (shared HTTP layer), updates
+│   ├── ui/        UI layer: main screen, game page, settings, dialogs, shared components
+│   └── theme/     Compose / Miuix theme, color tone, light/dark adaptation
+├── src/main/assets/rtp/    App-owned RTP resources
+├── src/main/nativeplugins/ Plugin manifests and app-only plugin sources
+├── build/generated/assets/ Build-generated engine/ shared scripts and nativeplugins/ plugin assets (.zip.xz)
+├── schemas/                Room schemas (committed with code)
+└── src/{test,androidTest,releaseProbe}/ JVM, device, and release probe tests
 
 engine/
-├── src/main/java/          底层引擎宿主、桥接代码与运行时入口
-├── src/main/cpp/           本地编译的 Native/JNI 与图形桥
-├── src/main/assets/        底层引擎资源与共享引擎脚本源头
-├── src/main/nativeplugins/ 共享 Native 插件 so 源头
-├── src/main/jniLibs/       预编译原生运行库（arm64-v8a）
-├── src/test/              JVM 回归与 Node Web 桥 harness
-└── rust/                   XP3 解封包 Rust 源码（xp3 解析与 KSD mode-2 隐性解码；许可证见 LICENSE.usefulunpack）
+├── src/main/java/          Low-level engine host, bridge code, and runtime entry points
+├── src/main/cpp/           Locally compiled Native/JNI and graphics bridge
+├── src/main/assets/        Low-level engine resources and shared engine script sources
+├── src/main/nativeplugins/ Shared native plugin .so sources
+├── src/main/jniLibs/       Prebuilt native runtime libraries (arm64-v8a)
+├── src/test/              JVM regression tests and Node Web bridge harness
+└── rust/                   XP3 unpacking Rust source (xp3 parsing and KSD mode-2 hidden decoding; license in LICENSE.usefulunpack)
 
-buildSrc/、tools/、.github/workflows/  构建校验、工具与 CI
-docs/、.archify/                     专题方案、审查记录与可视化
+buildSrc/, tools/, .github/workflows/  Build checks, tools, and CI
+docs/, .archify/                       Topic plans, review records, and visualizations
 ```
 
-## 许可证
+## License
 
-本项目基于 **GNU General Public License v3.0 或更新版本** 发布（GPL-3.0-or-later），详见 [LICENSE](LICENSE)。
+This project is released under the **GNU General Public License v3.0 or later** (GPL-3.0-or-later). See [LICENSE](LICENSE).
 
-`engine/` 引擎运行时基于 Tyranor 模拟器逆向重写，上游涉及 Kirikiroid2 / ONScripter 等 GPL-2.0 项目；本项目自身以 GPL-3.0-or-later 分发，衍生作品须遵循 GPL-3.0-or-later 条款，并随发行物提供完整源码。各随包引擎运行库与第三方依赖仍按各自许可证分发，详见下表及 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
+The `engine/` runtime was reverse-engineered from the Tyranor emulator and is partly based on GPL-2.0 projects upstream such as Kirikiroid2 and ONScripter. This project is distributed under GPL-3.0-or-later; derivative works must follow the GPL-3.0-or-later terms and provide complete source code with the distribution. Each bundled engine runtime and third-party dependency remains under its own license; see the table below and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
-| 运行库 | 上游 | 许可证 | 溯源与许可文本 |
+| Runtime | Upstream | License | Provenance and license text |
 | --- | --- | --- | --- |
-| Siglus / RealLive / AVG32 / UK2 | [siglus_rs](https://github.com/xmoezzz/siglus_rs) | MPL-2.0 | [CI 构建来源与校验](engine/patches/siglus/README.md)、[许可文本](engine/src/main/assets/siglus-stage-size/LICENSE.MPL-2.0.txt) |
-| FVP | [rfvp](https://github.com/xmoezzz/rfvp) | MPL-2.0 | [`1f0c279` 构建来源与校验值](engine/src/main/assets/licenses/fvp/upstream-source.txt)、[许可文本](engine/src/main/assets/licenses/fvp/MPL-2.0.txt) |
-| Ethornell / BGI | [ethornell-rs](https://github.com/xmoezzz/ethornell-rs) | MPL-2.0 | [源码来源及许可](engine/src/main/assets/licenses/ethornell/upstream-source.txt)、[本地补丁](tools/ethornell/patches/README.md) |
-| SoftPAL | [sena-rs](https://github.com/Weiss-UltimateSavior/sena-rs) | MPL-2.0 | [构建来源与校验值](engine/src/main/jniLibs/arm64-v8a/libsena.provenance.json)、[本地补丁](tools/sena/patches/0001-audio-master-mute.patch) |
+| Siglus / RealLive / AVG32 / UK2 | [siglus_rs](https://github.com/xmoezzz/siglus_rs) | MPL-2.0 | [CI build source and verification](engine/patches/siglus/README.md), [license text](engine/src/main/assets/siglus-stage-size/LICENSE.MPL-2.0.txt) |
+| FVP | [rfvp](https://github.com/xmoezzz/rfvp) | MPL-2.0 | [`1f0c279` build source and checksums](engine/src/main/assets/licenses/fvp/upstream-source.txt), [license text](engine/src/main/assets/licenses/fvp/MPL-2.0.txt) |
+| Ethornell / BGI | [ethornell-rs](https://github.com/xmoezzz/ethornell-rs) | MPL-2.0 | [Source origin and license](engine/src/main/assets/licenses/ethornell/upstream-source.txt), [local patches](tools/ethornell/patches/README.md) |
+| SoftPAL | [sena-rs](https://github.com/Weiss-UltimateSavior/sena-rs) | MPL-2.0 | [Build source and checksums](engine/src/main/jniLibs/arm64-v8a/libsena.provenance.json), [local patch](tools/sena/patches/0001-audio-master-mute.patch) |
 | CMVS | [cmvs-rs](https://github.com/Weiss-UltimateSavior/cmvs-rs) | MIT OR Apache-2.0 | `tools/cmvs/` |
-| SystemNNN | [SystemNNN-Emberfall](https://github.com/SIRENA-Core/SystemNNN-Emberfall)（固定单库 Release 拉取；原版 SystemNNN 由 tinyan 开发） | GPL-2.0-only | [对应源码及构建记录](engine/src/main/assets/licenses/systemnnn/ffmpeg-source.txt)、[归属与许可](engine/src/main/assets/licenses/systemnnn/upstream-source.txt) |
-| System35 | [xsystem35-sdl2](https://github.com/kichikuou/xsystem35-sdl2) | GPL-2.0-or-later | `engine/xsystem35/BUILD.md`、`engine/xsystem35/licenses/` |
-| System4 | [xsystem4](https://github.com/nunuhara/xsystem4) / [libsys4](https://github.com/nunuhara/libsys4) | GPL-2.0-or-later | `engine/xsystem4/BUILD.md`、`engine/xsystem4/licenses/` |
-| Anime4K 着色器 | [bloc97/Anime4K](https://github.com/bloc97/Anime4K) | MIT | `engine/src/main/assets/anime4k/` |
-| VN-SR C08 / C12 / C16 | [AAAA1111-Lab/VN-SR](https://github.com/AAAA1111-Lab/VN-SR) | MIT | [VN-SR滤镜集](docs/vnsr-filters.md) |
+| SystemNNN | [SystemNNN-Emberfall](https://github.com/SIRENA-Core/SystemNNN-Emberfall) (pinned single-library Release download; the original SystemNNN was developed by tinyan) | GPL-2.0-only | [Corresponding source and build records](engine/src/main/assets/licenses/systemnnn/ffmpeg-source.txt), [attribution and license](engine/src/main/assets/licenses/systemnnn/upstream-source.txt) |
+| System35 | [xsystem35-sdl2](https://github.com/kichikuou/xsystem35-sdl2) | GPL-2.0-or-later | `engine/xsystem35/BUILD.md`, `engine/xsystem35/licenses/` |
+| System4 | [xsystem4](https://github.com/nunuhara/xsystem4) / [libsys4](https://github.com/nunuhara/libsys4) | GPL-2.0-or-later | `engine/xsystem4/BUILD.md`, `engine/xsystem4/licenses/` |
+| Anime4K shaders | [bloc97/Anime4K](https://github.com/bloc97/Anime4K) | MIT | `engine/src/main/assets/anime4k/` |
+| VN-SR C08 / C12 / C16 | [AAAA1111-Lab/VN-SR](https://github.com/AAAA1111-Lab/VN-SR) | MIT | [VN-SR filter set](docs/vnsr-filters.md) |
 
-System35 / System4 的源码取自对应 fork（固定 commit），构建剧本、补丁记录与静态依赖（SDL2、freetype、libwebp、libsndfile 等）的完整许可证文本见上述 BUILD.md 与 `licenses/` 目录。
+The System35 / System4 sources come from the corresponding forks (pinned commits). The complete license texts for the build scripts, patch records, and static dependencies (SDL2, freetype, libwebp, libsndfile, etc.) are in the BUILD.md files and `licenses/` directories listed above.
 
-System4 运行时包含 libjpeg-turbo；依 IJG 许可要求，随分发文档声明：**This software is based in part on the work of the Independent JPEG Group.**（原文见 `engine/xsystem4/licenses/README.ijg`，许可说明见 `engine/xsystem4/licenses/libjpeg-turbo-LICENSE.md`）
+The System4 runtime includes libjpeg-turbo. The IJG license requires distributed documentation to include this notice: **This software is based in part on the work of the Independent JPEG Group.** (Original text: `engine/xsystem4/licenses/README.ijg`; license notes: `engine/xsystem4/licenses/libjpeg-turbo-LICENSE.md`)
 
-## 致谢
-- [Kirikiroid2](https://github.com/zeas2/Kirikiroid2): Kirikiroid2引擎
-- **Tyranor 模拟器**：本项目引擎运行时与核心架构的逆向重写基础
-- [Artemis-Compat](https://github.com/Weiss-UltimateSavior/artemis-compat)：自研兼容内核
-- [siglus_rs](https://github.com/xmoezzz/siglus_rs)（MPL-2.0）：SiglusEngine / RealLive / AVG32 / UK2 的 Rust 重写与多平台移植，四个引擎的运行时
-- [rfvp](https://github.com/xmoezzz/rfvp)（MPL-2.0）：FVP 引擎的 Rust 重写与多平台移植，FVP 运行时
-- [sena-rs](https://github.com/Weiss-UltimateSavior/sena-rs)（MPL-2.0）：SoftPAL 引擎的 Rust 重实现与 Android 移植，SoftPAL 运行时；内嵌 MS PGothic 字体来源自上游（版权归 RICOH / RYOBI IMAGIX），随运行库按上游产物现状再分发
-- [xsystem35-sdl2](https://github.com/kichikuou/xsystem35-sdl2)（GPL-2.0-or-later）：AliceSoft System 3.x 引擎的开源重实现（SDL2 移植），System35 运行时；依赖 [SDL2](https://github.com/libsdl-org/SDL) / [SDL2_mixer](https://github.com/libsdl-org/SDL_mixer)（zlib）、[freetype](https://freetype.org/)（FTL/GPLv2）、[libwebp](https://chromium.googlesource.com/webm/libwebp)（BSD-3-Clause）
-- [xsystem4](https://github.com/nunuhara/xsystem4) 与 [libsys4](https://github.com/nunuhara/libsys4)（GPL-2.0-or-later）：AliceSoft System 4 引擎的开源重实现及其底层库，System4 运行时；Android 构建参考 [xsystem4-android](https://github.com/kichikuou/xsystem4-android)（kichikuou），仅作事实参考。依赖 [libsndfile](https://github.com/kichikuou/libsndfile)（LGPL-2.1-or-later，`xsystem4` 分支）等，见「许可证」
-- **RinneMobile**：游戏扫描识别/SAF路径映射逻辑/独立存档映射/krkrwgpu3 等多个功能的参考与实现
-- [Miuix](https://github.com/compose-miuix-ui/miuix)：设置界面组件库
-- [Anime4K](https://github.com/bloc97/Anime4K):（bloc97，MIT）：KRKR 游戏画面实时超分（线条重建 CNN 着色器）
-- [OnscripterYuri](https://github.com/YuriSizuku/OnscripterYuri): ONS引擎
-- [UsefulUnpack](https://github.com/znso4pa/usefulunpack)（znso4pa，MIT）：XP3 / KSD 解封包 Rust 实现（`engine/rust` 的 `lib.rs` / `common.rs` / `ksd.rs` 来源，许可证见 `engine/rust/LICENSE.usefulunpack`）
-- [corescript](https://github.com/rpgtkoolmv/corescript)（MIT）：RPG Maker MV引擎(TynMV-0.1)参考实现
-- [@安音](https://www.pixiv.net/users/8182248) 感谢为本项目绘画的logo娘！
+## Acknowledgements
+- [Kirikiroid2](https://github.com/zeas2/Kirikiroid2): Kirikiroid2 engine
+- **Tyranor emulator**: the basis for the reverse-engineered rewrite of this project's engine runtime and core architecture
+- [Artemis-Compat](https://github.com/Weiss-UltimateSavior/artemis-compat): in-house compatibility core
+- [siglus_rs](https://github.com/xmoezzz/siglus_rs) (MPL-2.0): Rust rewrite and multi-platform port of SiglusEngine / RealLive / AVG32 / UK2, the runtime for these four engines
+- [rfvp](https://github.com/xmoezzz/rfvp) (MPL-2.0): Rust rewrite and multi-platform port of the FVP engine, the FVP runtime
+- [sena-rs](https://github.com/Weiss-UltimateSavior/sena-rs) (MPL-2.0): Rust reimplementation and Android port of the SoftPAL engine, the SoftPAL runtime. The embedded MS PGothic font comes from upstream (copyright RICOH / RYOBI IMAGIX) and is redistributed with the runtime as the upstream artifact provides it
+- [xsystem35-sdl2](https://github.com/kichikuou/xsystem35-sdl2) (GPL-2.0-or-later): open-source reimplementation of the AliceSoft System 3.x engine (SDL2 port), the System35 runtime; depends on [SDL2](https://github.com/libsdl-org/SDL) / [SDL2_mixer](https://github.com/libsdl-org/SDL_mixer) (zlib), [freetype](https://freetype.org/) (FTL/GPLv2), and [libwebp](https://chromium.googlesource.com/webm/libwebp) (BSD-3-Clause)
+- [xsystem4](https://github.com/nunuhara/xsystem4) and [libsys4](https://github.com/nunuhara/libsys4) (GPL-2.0-or-later): open-source reimplementation of the AliceSoft System 4 engine and its low-level library, the System4 runtime. The Android build refers to [xsystem4-android](https://github.com/kichikuou/xsystem4-android) (kichikuou) as a factual reference only. Depends on [libsndfile](https://github.com/kichikuou/libsndfile) (LGPL-2.1-or-later, `xsystem4` branch) and others; see "License"
+- **RinneMobile**: reference and implementation for several features, including game scan identification, SAF path mapping logic, independent save mapping, and krkrwgpu3
+- [Miuix](https://github.com/compose-miuix-ui/miuix): settings UI component library
+- [Anime4K](https://github.com/bloc97/Anime4K) (bloc97, MIT): real-time upscaling for KRKR game images (line-reconstruction CNN shaders)
+- [OnscripterYuri](https://github.com/YuriSizuku/OnscripterYuri): ONS engine
+- [UsefulUnpack](https://github.com/znso4pa/usefulunpack) (znso4pa, MIT): Rust implementation of XP3 / KSD unpacking (source of `lib.rs` / `common.rs` / `ksd.rs` in `engine/rust`; license in `engine/rust/LICENSE.usefulunpack`)
+- [corescript](https://github.com/rpgtkoolmv/corescript) (MIT): reference implementation of the RPG Maker MV engine (TynMV-0.1)
+- [@安音](https://www.pixiv.net/users/8182248): thanks for the original logo artwork, which this project used before the current temporary logo.

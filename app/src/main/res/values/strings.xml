@@ -1,7 +1,7 @@
 <resources>
     <string name="common_clear_input_content_description">清除输入</string>
-    <string name="app_name">Tyranor Next</string>
-    <string name="desktop_name_xmas">Tyranor Xmas</string>
+    <string name="app_name">Universal VN</string>
+    <string name="desktop_name_xmas">Universal VN Xmas</string>
     <string name="common_confirm">确定</string>
     <string name="common_done">完成</string>
     <string name="common_cancel">取消</string>
@@ -208,7 +208,7 @@
     <string name="update_download_http_failed">下载失败（HTTP %1$d），请稍后重试</string>
     <string name="update_install_failed">无法启动安装程序</string>
     <string name="update_channel_name">版本更新</string>
-    <string name="update_channel_description">发现 Tyranor Next 新版本时提醒</string>
+    <string name="update_channel_description">发现 Universal VN 新版本时提醒</string>
     <string name="update_notification_title">发现新版本 %1$s</string>
     <string name="update_notification_fallback_text">点击查看发布详情并下载</string>
     <string name="update_notification_big_text">%1$s\n点击查看 GitHub 发布详情并下载新版本。</string>
@@ -903,9 +903,9 @@
     <string name="auth_nextmoe_id_token_nonce_failed">未萌NextMoe ID token nonce 校验失败</string>
     <string name="auth_nextmoe_id_token_parse_failed">未萌NextMoe ID token 解析失败</string>
     <string name="auth_nextmoe_loopback_page_title">未萌NextMoe 授权</string>
-    <string name="auth_nextmoe_loopback_success_body">授权回调已接收，请关闭此页面返回 Tyranor Next 查看结果。</string>
-    <string name="auth_nextmoe_loopback_cancelled_body">授权已取消，请关闭此页面返回 Tyranor Next。</string>
-    <string name="auth_nextmoe_loopback_error_body">授权响应异常，请关闭此页面返回 Tyranor Next。</string>
+    <string name="auth_nextmoe_loopback_success_body">授权回调已接收，请关闭此页面返回 Universal VN 查看结果。</string>
+    <string name="auth_nextmoe_loopback_cancelled_body">授权已取消，请关闭此页面返回 Universal VN。</string>
+    <string name="auth_nextmoe_loopback_error_body">授权响应异常，请关闭此页面返回 Universal VN。</string>
 
     <string name="auth_bangumi_client_id_missing">Bangumi OAuth 未配置（Client ID / Client Secret）</string>
     <string name="auth_bangumi_no_browser">未找到可用于 Bangumi 授权的浏览器</string>

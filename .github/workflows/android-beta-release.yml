@@ -1,11 +1,8 @@
 name: Android Beta Release
 
+# Manual only: run from the Actions tab (Run workflow). No automatic release on push.
 on:
-  push:
-    branches:
-      - main
-    paths:
-      - "app/build.gradle.kts"
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -69,6 +66,15 @@ jobs:
           if [[ -z "${new_name}" ]]; then
             echo "::error::无法从 app/build.gradle.kts 解析版本号（缺少 val appVersionName）"
             exit 1
+          fi
+
+          # 手动触发时直接发版，跳过版本变化门禁。
+          if [[ "${GITHUB_EVENT_NAME}" == "workflow_dispatch" ]]; then
+            echo "Manual release run: version gate skipped."
+            echo "changed=true" >> "${GITHUB_OUTPUT}"
+            echo "version_name=${new_name}" >> "${GITHUB_OUTPUT}"
+            echo "version_code=$(code_of "${new_name}")" >> "${GITHUB_OUTPUT}"
+            exit 0
           fi
 
           if [[ -z "${old_name}" ]]; then

@@ -351,7 +351,7 @@ class AffineSourceMotion extends AffineSource, EmoteVariable {
 			var s = "dx_" + create[i];
 			if (s != "") {
 				if (!Storages.isExistentStorage(s)) {
-					error(@"警告:モーション用画像が見つからない:${s}");
+					error(@"Warning: motion image not found: ${s}");
 				} else {
 					try {
 						var obj = _motion_manager.load(s);
@@ -360,7 +360,7 @@ class AffineSourceMotion extends AffineSource, EmoteVariable {
 						}
 					} catch (e) {
 						// XXX エラーメッセージが不適切
-						throw new Exception(@"モーションファイルの読み込みに失敗しました:${s}:${e.message}");
+						throw new Exception(@"Failed to load motion file: ${s}: ${e.message}");
 					}
 				}
 			}
@@ -1299,8 +1299,8 @@ class AffineSourceMotion extends AffineSource, EmoteVariable {
 			} else {
 				list = _allTimeline;
 			}
-			ret.add(%[name:"timeline", caption:"タイムライン追加", id:"tlad", list:list, current:tl, flag:"face"]);
-			ret.add(%[name:"stoptimeline", caption:"タイムライン削除", id:"tldl", list:list, param:"stoptimeline"]);
+			ret.add(%[name:"timeline", caption:"Add timeline", id:"tlad", list:list, current:tl, flag:"face"]);
+			ret.add(%[name:"stoptimeline", caption:"Remove timeline", id:"tldl", list:list, param:"stoptimeline"]);
 		}
 		return ret;
 	}

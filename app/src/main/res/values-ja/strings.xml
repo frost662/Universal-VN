@@ -1,7 +1,7 @@
 <resources>
     <string name="common_clear_input_content_description">入力をクリア</string>
-    <string name="app_name">Tyranor Next</string>
-    <string name="desktop_name_xmas">Tyranor Xmas</string>
+    <string name="app_name">Universal VN</string>
+    <string name="desktop_name_xmas">Universal VN Xmas</string>
     <string name="common_confirm">OK</string>
     <string name="common_done">完了</string>
     <string name="common_cancel">キャンセル</string>
@@ -208,7 +208,7 @@
     <string name="update_download_http_failed">ダウンロードに失敗しました（HTTP %1$d）。しばらくしてから再試行してください</string>
     <string name="update_install_failed">インストーラーを起動できません</string>
     <string name="update_channel_name">バージョン更新</string>
-    <string name="update_channel_description">Tyranor Next の新しいバージョンを検出したときに通知します</string>
+    <string name="update_channel_description">Universal VN の新しいバージョンを検出したときに通知します</string>
     <string name="update_notification_title">新しいバージョン %1$s があります</string>
     <string name="update_notification_fallback_text">リリース詳細を表示してダウンロード</string>
     <string name="update_notification_big_text">%1$s\nGitHub のリリース詳細を開いて新しいバージョンをダウンロードします。</string>
@@ -903,9 +903,9 @@
     <string name="auth_nextmoe_id_token_nonce_failed">未萌NextMoe ID token nonce の検証に失敗しました</string>
     <string name="auth_nextmoe_id_token_parse_failed">未萌NextMoe ID token の解析に失敗しました</string>
     <string name="auth_nextmoe_loopback_page_title">未萌NextMoe 認証</string>
-    <string name="auth_nextmoe_loopback_success_body">認証コールバックを受信しました。このページを閉じて Tyranor Next に戻ってください。</string>
-    <string name="auth_nextmoe_loopback_cancelled_body">認証がキャンセルされました。このページを閉じて Tyranor Next に戻ってください。</string>
-    <string name="auth_nextmoe_loopback_error_body">認証レスポンスにエラーがあります。このページを閉じて Tyranor Next に戻ってください。</string>
+    <string name="auth_nextmoe_loopback_success_body">認証コールバックを受信しました。このページを閉じて Universal VN に戻ってください。</string>
+    <string name="auth_nextmoe_loopback_cancelled_body">認証がキャンセルされました。このページを閉じて Universal VN に戻ってください。</string>
+    <string name="auth_nextmoe_loopback_error_body">認証レスポンスにエラーがあります。このページを閉じて Universal VN に戻ってください。</string>
 
     <string name="auth_bangumi_client_id_missing">Bangumi OAuth が設定されていません（Client ID / Client Secret）</string>
     <string name="auth_bangumi_no_browser">Bangumi 認証に使用できるブラウザが見つかりません</string>

@@ -1,7 +1,7 @@
 <resources>
     <string name="common_clear_input_content_description">Clear input</string>
-    <string name="app_name">Tyranor Next</string>
-    <string name="desktop_name_xmas">Tyranor Xmas</string>
+    <string name="app_name">Universal VN</string>
+    <string name="desktop_name_xmas">Universal VN Xmas</string>
     <string name="common_confirm">OK</string>
     <string name="common_done">Done</string>
     <string name="common_cancel">Cancel</string>
@@ -208,7 +208,7 @@
     <string name="update_download_http_failed">Download failed (HTTP %1$d). Please try again later</string>
     <string name="update_install_failed">Unable to start the installer</string>
     <string name="update_channel_name">Version updates</string>
-    <string name="update_channel_description">Notify when a new Tyranor Next version is available</string>
+    <string name="update_channel_description">Notify when a new Universal VN version is available</string>
     <string name="update_notification_title">New version %1$s available</string>
     <string name="update_notification_fallback_text">View release details and download</string>
     <string name="update_notification_big_text">%1$s\nOpen the GitHub release details and download the new version.</string>
@@ -285,7 +285,7 @@
     <string name="game_filter_reset">Reset filters and sort</string>
     <string name="game_filter_reset_keeps_search">Reset leaves the search term unchanged</string>
     <string name="game_auto_patch_title">Apply automatic patch</string>
-    <string name="game_auto_patch_message">The launch file for “%1$s” is packed inside a .pfs archive. On first launch, Tyranor Next needs to extract several base files (system.ini, window configuration, and videos) and adapt them for Android. Apply the patch?</string>
+    <string name="game_auto_patch_message">The launch file for “%1$s” is packed inside a .pfs archive. On first launch, Universal VN needs to extract several base files (system.ini, window configuration, and videos) and adapt them for Android. Apply the patch?</string>
     <string name="game_patch_always">Always</string>
     <string name="game_patch_never">Never</string>
     <string name="game_patch_once">This time</string>
@@ -903,9 +903,9 @@
     <string name="auth_nextmoe_id_token_nonce_failed">NextMoe ID token nonce verification failed</string>
     <string name="auth_nextmoe_id_token_parse_failed">Failed to parse NextMoe ID token</string>
     <string name="auth_nextmoe_loopback_page_title">NextMoe Authorization</string>
-    <string name="auth_nextmoe_loopback_success_body">Authorization callback received. Close this page and return to Tyranor Next.</string>
-    <string name="auth_nextmoe_loopback_cancelled_body">Authorization cancelled. Close this page and return to Tyranor Next.</string>
-    <string name="auth_nextmoe_loopback_error_body">Authorization response error. Close this page and return to Tyranor Next.</string>
+    <string name="auth_nextmoe_loopback_success_body">Authorization callback received. Close this page and return to Universal VN.</string>
+    <string name="auth_nextmoe_loopback_cancelled_body">Authorization cancelled. Close this page and return to Universal VN.</string>
+    <string name="auth_nextmoe_loopback_error_body">Authorization response error. Close this page and return to Universal VN.</string>
 
     <string name="auth_bangumi_client_id_missing">Bangumi OAuth is not configured (Client ID / Client Secret)</string>
     <string name="auth_bangumi_no_browser">No browser available for Bangumi authorization</string>
