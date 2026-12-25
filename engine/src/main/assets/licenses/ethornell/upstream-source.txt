@@ -1,0 +1,25 @@
+Ethornell / BGI runtime (libethornell.so)
+Project: https://github.com/xmoezzz/ethornell-rs
+Source baseline: https://github.com/Weiss-UltimateSavior/ethornell-rs/tree/28c5294b80d554e6c7e6d49f6d16d9994b6bc66d
+The ethornell-rs source and the local modifications are available under the
+Mozilla Public License, v. 2.0. A copy is provided in MPL-2.0.txt.
+
+Apply patches 0001, 0002, 0003, 0006, 0007, 0008, 0009, 0010, 0011, 0012 and 0013 in order to the source baseline.
+Patch sources and build instructions:
+https://github.com/Weiss-UltimateSavior/Tyranor-Next/tree/main/tools/ethornell/patches
+
+The MP4 playback path uses the following components:
+  rff-core, rff-format, rff-format-mp4 0.4.7 (Apache-2.0)
+    https://github.com/Remade-With-Rust/remade_ffmpeg_rs
+  rust_h264 0.6.1 (MIT OR Apache-2.0), see rust_h264-LICENSE-*.txt.
+  rusty_av1d 1.3.0 (BSD-2-Clause), see rusty_av1d-LICENSE.txt and rusty_av1d-COPYING.txt.
+  rusty_vp9 0.2.1 (Apache-2.0), see rusty_vp9-LICENSE.txt.
+
+Game configuration uses toml_edit 0.25.12, toml_datetime 1.1.1 and toml_parser
+1.1.2 (MIT OR Apache-2.0), see toml-rs-LICENSE-*.txt.
+  https://github.com/toml-rs/toml
+The TOML parser uses winnow 1.0.3 (MIT), see winnow-LICENSE-MIT.txt.
+  https://github.com/winnow-rs/winnow
+
+Scenario encoding detection uses chardetng 0.1.17 (MIT), see chardetng-LICENSE-MIT.txt.
+  https://github.com/hsivonen/chardetng

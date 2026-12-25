@@ -1,0 +1,37 @@
+{
+  "library": "libcmvs_android.so",
+  "upstream": "cmvs-rs",
+  "upstream_commit": "7887d98425ad15e22f993111d293fbc7a41ab54c",
+  "source_state": "7887d98425ad15e22f993111d293fbc7a41ab54c + tools/cmvs/patches/0001-absolute-launch-paths.patch",
+  "dirty": true,
+  "patches": [
+    {
+      "path": "tools/cmvs/patches/0001-absolute-launch-paths.patch",
+      "sha256": "2c78ed38464d72b2ca15314ed34fc97af416ff9991b5fb4a83335ab1262a5a9a"
+    }
+  ],
+  "sha256": "49d3e15862a5a0a3c0e366fe5af2e37177f9a49ddb06d52e45cb9669e176d6ea",
+  "size": 8559752,
+  "api_level": 26,
+  "ndk": "28.0.13004108",
+  "build_command": "CMVS_SOURCE=/Volumes/HUAWEI-M2LITE/app/cmvs-rs bash tools/cmvs/build_android.sh",
+  "instrumentation": "local patch only; no engine repository changes",
+  "source_repository": "https://github.com/Weiss-UltimateSavior/cmvs-rs",
+  "rustc": "1.96.0 (ac68faa20 2026-05-25)",
+  "cargo_ndk": "4.1.2",
+  "profiles_sha256": "5ec27092325ec7ba22800544c480705d996909a4133c7209e90a35b5ed938dc0",
+  "elf_exports": [
+    "ANativeActivity_onCreate",
+    "android_main"
+  ],
+  "elf_needed": [
+    "libaaudio.so",
+    "libandroid.so",
+    "libc.so",
+    "libdl.so",
+    "liblog.so",
+    "libm.so"
+  ],
+  "elf_load_alignment": 16384,
+  "xz_size": 2823704
+}

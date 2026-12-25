@@ -1,0 +1,20 @@
+SystemNNN is developed by tinyan.
+SystemNNN behavior and file format reference: https://github.com/tinyan/SystemNNN/tree/78a05053c78b3b80065a9a209c6685a7c60a2e83
+The Emberfall compatibility implementation is maintained by PorisRora (Rooboko).
+Emberfall generates the default shard mesh for its full-screen and layer effects.
+Copyright (c) 2026 PorisRora (Rooboko).
+Emberfall's original code in the bundled runtime is licensed under GPL-2.0-only.
+Corresponding native source and release: ffmpeg-source.txt in this directory.
+Release: native-arm64-810a494-3
+Release artifacts: https://github.com/SIRENA-Core/SystemNNN-Emberfall/releases/tag/native-arm64-810a494-3
+Source tree: https://github.com/SIRENA-Core/SystemNNN-Emberfall/tree/810a494b52de5034072fa41afcb49d3c56300a06
+License: Emberfall-GPL-2.0-only.txt (https://github.com/SIRENA-Core/SystemNNN-Emberfall/blob/810a494b52de5034072fa41afcb49d3c56300a06/LICENSE)
+Third-party notices: https://github.com/SIRENA-Core/SystemNNN-Emberfall/blob/810a494b52de5034072fa41afcb49d3c56300a06/THIRD_PARTY_NOTICES.md
+FFmpeg build script: https://github.com/SIRENA-Core/SystemNNN-Emberfall/blob/810a494b52de5034072fa41afcb49d3c56300a06/platform/android/build_movie_codec.sh
+FFmpeg static relinking instructions: https://github.com/SIRENA-Core/SystemNNN-Emberfall/blob/810a494b52de5034072fa41afcb49d3c56300a06/platform/android/tyn/README.md
+zlib license: https://github.com/SIRENA-Core/SystemNNN-Emberfall/blob/810a494b52de5034072fa41afcb49d3c56300a06/core/third_party/zlib/LICENSE
+libpng license: https://github.com/SIRENA-Core/SystemNNN-Emberfall/blob/810a494b52de5034072fa41afcb49d3c56300a06/core/third_party/libpng/LICENSE
+stb_vorbis source and license: https://github.com/SIRENA-Core/SystemNNN-Emberfall/blob/810a494b52de5034072fa41afcb49d3c56300a06/core/third_party/stb/stb_vorbis.c
+stb_image source and license: https://github.com/SIRENA-Core/SystemNNN-Emberfall/blob/810a494b52de5034072fa41afcb49d3c56300a06/core/third_party/stb/stb_image.h
+VNTranslationTools license: https://github.com/SIRENA-Core/SystemNNN-Emberfall/blob/810a494b52de5034072fa41afcb49d3c56300a06/platform/android/app/assets/licenses/VNTranslationTools-MIT.txt
+Rust dependency licenses: https://github.com/SIRENA-Core/SystemNNN-Emberfall/blob/810a494b52de5034072fa41afcb49d3c56300a06/platform/android/gen_rust_licenses.py

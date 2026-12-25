@@ -1,0 +1,15 @@
+diff --git a/crates/ethornell-app/src/lib.rs b/crates/ethornell-app/src/lib.rs
+index 07be7d2..a5f626c 100644
+--- a/crates/ethornell-app/src/lib.rs
++++ b/crates/ethornell-app/src/lib.rs
+@@ -8645,9 +8645,8 @@ impl RuntimeTraceApi {
+                     node,
+                     primary = ?(primary.width, primary.height),
+                     secondary = ?(secondary.width, secondary.height),
+-                    "sprite mode-1 source dimensions do not match"
++                    "sprite mode-1 source dimensions do not match; using minimum extent"
+                 );
+-                return None;
+             }
+             static TRACE_GAPS: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+             if !matches!(transition.blend_selector, -1..=3)

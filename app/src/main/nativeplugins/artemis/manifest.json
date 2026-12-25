@@ -1,0 +1,12 @@
+{
+  "engineId": "artemis",
+  "pluginVersion": 34,
+  "abi": "arm64-v8a",
+  "bridgeAbi": 1,
+  "libs": [
+    "libartemis.so",
+    "libartemis-compatible.so",
+    "libartemis-v6.so",
+    "libartemis-clean.so"
+  ]
+}

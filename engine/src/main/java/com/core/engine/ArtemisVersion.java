@@ -1,0 +1,66 @@
+package com.core.engine;
+
+import com.akira.tyranoemu.remote.ArtemisActivityV1;
+import com.akira.tyranoemu.remote.ArtemisActivityV2;
+import com.akira.tyranoemu.remote.ArtemisActivityV6;
+import com.core.nativeplugin.NativePluginConstants;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/** Internal version IDs and bundled hosts. User-visible revision names belong to app resources. */
+public enum ArtemisVersion {
+    V1("1", "internal.artemis", NativePluginConstants.LIB_ARTEMIS, ArtemisActivityV1.class),
+    V2("2", "internal.artemis.compat", NativePluginConstants.LIB_ARTEMIS_COMPATIBLE, ArtemisActivityV2.class),
+    V6("6", "internal.artemis.v6", NativePluginConstants.LIB_ARTEMIS_V6, ArtemisActivityV6.class);
+
+    public final String id;
+    public final String legacyId;
+    public final String libraryFilename;
+    public final String engineLibraryName;
+    public final Class<?> activityClass;
+
+    ArtemisVersion(String id, String legacyId, String libraryFilename, Class<?> activityClass) {
+        this.id = id;
+        this.legacyId = legacyId;
+        this.libraryFilename = libraryFilename;
+        this.engineLibraryName = libraryFilename.substring(3, libraryFilename.length() - 3);
+        this.activityClass = activityClass;
+    }
+
+    public int fallbackStage() { return ordinal(); }
+
+    /** Historical fallback stages select the following host; -1 retries the original host. */
+    public static ArtemisVersion legacyNext(int stage) {
+        int index = stage + 1;
+        return index >= 0 && index < values().length ? values()[index] : null;
+    }
+
+    /** A supplied candidate chain owns the retry order, including when it is exhausted. */
+    public static ArtemisVersion nextAfterEarlyExit(String chain, int currentIndex, int legacyStage) {
+        if (chain == null) return legacyNext(legacyStage);
+        if (currentIndex < 0) return null;
+
+        List<ArtemisVersion> candidates = new ArrayList<>();
+        for (String raw : chain.split(",")) {
+            ArtemisVersion candidate = find(raw);
+            if (candidate != null && !candidates.contains(candidate)) candidates.add(candidate);
+        }
+        return currentIndex < candidates.size() - 1 ? candidates.get(currentIndex + 1) : null;
+    }
+
+    public static ArtemisVersion find(String value) {
+        if (value == null) return null;
+        String normalized = value.trim();
+        for (ArtemisVersion version : values()) {
+            if (version.id.equals(normalized) || version.legacyId.equals(normalized)) return version;
+        }
+        return null;
+    }
+
+    /** Auto initially uses the original host; fingerprint selection and fallback remain in the launcher. */
+    public static ArtemisVersion requested(String value) {
+        if (value == null || value.trim().isEmpty() || "auto".equals(value.trim())) return V1;
+        return find(value);
+    }
+}

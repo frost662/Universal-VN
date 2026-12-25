@@ -1,0 +1,15 @@
+{
+  "configurationFormatReference": {
+    "upstream": "https://github.com/xmoezzz/siglus_rs",
+    "revision": "5f358ef1360b0439e92aed2b749e8f25d8721954",
+    "fixedTableSource": "crates/siglus_assets/src/keys.rs",
+    "license": "MPL-2.0"
+  },
+  "assetDirectory": "siglus-stage-size",
+  "files": [
+    {
+      "file": "LICENSE.MPL-2.0.txt",
+      "sha256": "cde215e5b42363eb28ca2462c4558ff4807b38f383c537624c31e44657ac58f4"
+    }
+  ]
+}
