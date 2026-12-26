@@ -45,7 +45,8 @@ fun isTabletScreen(): Boolean {
 @Composable
 fun isSideRailLayout(): Boolean {
     val enabled by AppSettingsStore.sideRailState.collectSettingAsState()
-    return isTabletScreen() && enabled
+    // 应用锁定横屏，手机与平板统一使用侧边导航；关闭开关时回退底部导航
+    return enabled
 }
 
 /**

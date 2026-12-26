@@ -91,6 +91,7 @@ internal fun GameFilterSheet(
     onDismiss: () -> Unit,
 ) {
     val cardStyles = listOf(
+        AppSettingsStore.GAME_CARD_STYLE_HORIZONTAL to stringResource(R.string.settings_game_card_style_horizontal),
         AppSettingsStore.GAME_CARD_STYLE_WATERFALL to stringResource(R.string.settings_game_card_style_waterfall),
         AppSettingsStore.GAME_CARD_STYLE_GRID to stringResource(R.string.settings_game_card_style_grid),
         AppSettingsStore.GAME_CARD_STYLE_COVER_FLOW to stringResource(R.string.settings_game_card_style_cover_flow),

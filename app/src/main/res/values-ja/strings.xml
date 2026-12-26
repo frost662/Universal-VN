@@ -106,8 +106,8 @@
     <string name="settings_particles_snow">風に舞う雪</string>
     <string name="settings_engine_tabs">エンジンページを分類表示</string>
     <string name="settings_engine_card_icon">エンジンカードのアイコンを表示</string>
-    <string name="settings_side_rail">タブレットサイドレール</string>
-    <string name="settings_side_rail_summary">タブレット・大画面ではナビを側面に移動。オフの場合は下部のまま</string>
+    <string name="settings_side_rail">サイドナビゲーション</string>
+    <string name="settings_side_rail_summary">ナビを画面の側面に表示し、下部のスペースを広げます。オフの場合は下部のまま</string>
     <string name="settings_side_rail_style">サイドバーのスタイル</string>
     <string name="settings_side_rail_style_collapsible">折りたたみバー</string>
     <string name="settings_side_rail_style_fixed">固定バー</string>
@@ -167,6 +167,10 @@
     <string name="game_sort_recent">最近プレイ</string>
     <string name="settings_game_card_corner_radius">ゲームカードの角丸を個別に設定</string>
     <string name="settings_game_card_style_waterfall">ウォーターフォール</string>
+    <string name="settings_game_card_style_horizontal">横スクロール</string>
+    <string name="settings_appearance">外観</string>
+    <string name="settings_appearance_summary">ダーク/ライト、角丸、サイドナビ、ゲームカード</string>
+    <string name="settings_game_card_style_title">ゲームカードのスタイル</string>
     <string name="settings_game_card_style_grid">グリッド</string>
     <string name="settings_game_card_style_cover_flow">リスト</string>
     <string name="settings_game_card_style_shelf">本棚</string>

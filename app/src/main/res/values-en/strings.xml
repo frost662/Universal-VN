@@ -106,8 +106,8 @@
     <string name="settings_particles_snow">Drifting snow</string>
     <string name="settings_engine_tabs">Categorize engine page</string>
     <string name="settings_engine_card_icon">Show engine card icons</string>
-    <string name="settings_side_rail">Tablet side rail</string>
-    <string name="settings_side_rail_summary">Move navigation to the side on tablets and large windows; keep it at the bottom when off</string>
+    <string name="settings_side_rail">Side navigation bar</string>
+    <string name="settings_side_rail_summary">Show navigation on the side to free up bottom space; keep it at the bottom when off</string>
     <string name="settings_side_rail_style">Sidebar style</string>
     <string name="settings_side_rail_style_collapsible">Collapsible bar</string>
     <string name="settings_side_rail_style_fixed">Fixed bar</string>
@@ -167,6 +167,10 @@
     <string name="game_sort_recent">Recently played</string>
     <string name="settings_game_card_corner_radius">Custom game card corner radius</string>
     <string name="settings_game_card_style_waterfall">Waterfall</string>
+    <string name="settings_game_card_style_horizontal">Horizontal</string>
+    <string name="settings_appearance">Appearance</string>
+    <string name="settings_appearance_summary">Theme mode, corners, side navigation and game cards</string>
+    <string name="settings_game_card_style_title">Game card style</string>
     <string name="settings_game_card_style_grid">Grid</string>
     <string name="settings_game_card_style_cover_flow">List</string>
     <string name="settings_game_card_style_shelf">Bookshelf</string>

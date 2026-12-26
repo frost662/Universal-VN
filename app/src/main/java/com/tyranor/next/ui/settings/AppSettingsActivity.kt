@@ -42,6 +42,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.activity.compose.BackHandler
 import androidx.compose.ui.graphics.Color as ComposeColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -144,10 +145,6 @@ internal fun AppSettingsScreen() {
     val navStyle = effectiveNavStyle()
     val engineTabs by AppSettingsStore.engineTabsState.collectSettingAsState()
     val engineCardIcon by AppSettingsStore.engineCardIconState.collectSettingAsState()
-    val sideRailEnabled by AppSettingsStore.sideRailState.collectSettingAsState()
-    val sideRailStyle by AppSettingsStore.sideRailStyleState.collectSettingAsState()
-    val hideCardTitleTag by AppSettingsStore.gameCardTitleTagState.collectSettingAsState()
-    val gameCardBadge by AppSettingsStore.gameCardBadgeState.collectSettingAsState()
     val backgroundImages by AppSettingsStore.backgroundImageState.collectSettingAsState()
     val backgroundImageAlpha by AppSettingsStore.backgroundImageAlphaState.collectSettingAsState()
     val backgroundImageBlur by AppSettingsStore.backgroundImageBlurState.collectSettingAsState()
@@ -157,10 +154,16 @@ internal fun AppSettingsScreen() {
     val defaultThemeParticleStyle by AppSettingsStore.defaultThemeParticleStyle.collectSettingAsState()
     val classicIcon by AppSettingsStore.classicIconEnabledState.collectSettingAsState()
     val homeWebUrl by AppSettingsStore.homeWebUrlState.collectSettingAsState()
-    val fixedPalette = AppThemeColors.hasFixedContentPalette
     // 平板/大窗口 + 侧边栏开关开启：导航以侧栏显示（液态玻璃两档不参与侧栏适配）
     val railRendered = isSideRailRendered()
     var dialog by rememberSaveable { mutableStateOf<SettingsDialog?>(null) }
+    // 外观设置子页：与应用设置同一个 Activity，返回键先回到应用设置列表
+    var appearancePage by rememberSaveable { mutableStateOf(false) }
+    if (appearancePage) {
+        BackHandler { appearancePage = false }
+        AppearanceSettingsScreen()
+        return
+    }
     // 「重置悬浮按钮位置」点击次数：驱动该行的落点回弹（第一次组合不弹）
     var floatingNavResetTick by remember { mutableIntStateOf(0) }
     var cropSource by rememberSaveable { mutableStateOf<Uri?>(null) }
@@ -346,76 +349,17 @@ internal fun AppSettingsScreen() {
                                 },
                                 onClick = { dialog = SettingsDialog.ColorPicker },
                             )
+                            ArrowPreference(
+                                title = stringResource(R.string.settings_appearance),
+                                summary = stringResource(R.string.settings_appearance_summary),
+                                onClick = { appearancePage = true },
+                            )
                         }
                     }
                 }
                 stagedItem(2, staged) {
                     MiuixCard(modifier = Modifier.staggeredEntrance(2).fillMaxWidth().glassBorder(AppItemShape), cornerRadius = AppItemCornerRadius) {
                         Column(Modifier.padding(vertical = 4.dp)) {
-                            // 应用圆角调整：默认外观与复古玻璃共用同一数值；拖动即时生效并逐档落盘
-                            val radiusSteps = AppSettingsStore.APP_CORNER_RADIUS_STEPS
-                            val cornerRadius = AppThemeColors.appCornerRadius
-                            val cornerRadiusLabel = stringResource(R.string.settings_app_corner_radius)
-                            // 标题 + 读数：每跳一档只替换变化的数字（「25 dp」→「30 dp」只有数字在糊，「dp」不动）
-                            SliderValueHeader(
-                                title = cornerRadiusLabel,
-                                value = stringResource(R.string.settings_app_corner_radius_value, cornerRadius),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(start = 16.dp, end = 16.dp, top = 10.dp),
-                            )
-                            Slider(
-                                value = cornerRadius.toFloat(),
-                                onValueChange = { raw ->
-                                    val snapped = AppSettingsStore.normalizeAppCornerRadius(raw.roundToInt())
-                                    if (snapped != AppThemeColors.appCornerRadius) {
-                                        AppThemeColors.applyAppCornerRadius(snapped)
-                                        AppSettingsStore.setAppCornerRadius(ctx, snapped)
-                                    }
-                                },
-                                valueRange = radiusSteps.first().toFloat()..radiusSteps.last().toFloat(),
-                                steps = radiusSteps.size - 2,
-                                showKeyPoints = true,
-                                hapticEffect = SliderDefaults.SliderHapticEffect.Step,
-                                modifier = Modifier
-                                    .padding(horizontal = 16.dp, vertical = 4.dp)
-                                    .semantics { contentDescription = cornerRadiusLabel },
-                            )
-                            // 深浅色切换（原「外观模式」）：状态驱动选中项，跟随系统时系统深浅不变也不会漏刷新下拉展示
-                            val themeModeSwitch = rememberThemeSwitch()
-                            var themeMode by remember { mutableStateOf(AppSettingsStore.getThemeMode(ctx)) }
-                            val themeModes = listOf(
-                                AppSettingsStore.THEME_MODE_SYSTEM to stringResource(R.string.common_follow_system),
-                                AppSettingsStore.THEME_MODE_LIGHT to stringResource(R.string.settings_theme_mode_light),
-                                AppSettingsStore.THEME_MODE_DARK to stringResource(R.string.settings_theme_mode_dark),
-                            )
-                            val modeIndex = themeModes.indexOfFirst { it.first == themeMode }
-                                .let { if (it < 0) 1 else it } // 未知存量值回退浅色
-                            // 置灰 / 恢复：切换外观风格时该行（禁用色 + 说明文字）模糊替换，行高弹簧过渡，
-                            // 不再瞬间变灰、瞬间多出一行说明（「普通」档瞬时替换，与原版一致）
-                            BlurCrossfade(
-                                targetState = fixedPalette,
-                                modifier = Modifier.fillMaxWidth(),
-                                label = "themeModeEnabled",
-                            ) { disabled ->
-                            OverlayDropdownPreference(
-                                title = stringResource(R.string.settings_theme_mode),
-                                summary = if (disabled) stringResource(R.string.settings_disabled_in_glass_style) else null,
-                                items = themeModes.map { it.second },
-                                selectedIndex = modeIndex,
-                                enabled = !disabled,
-                                onSelectedIndexChange = { index ->
-                                    themeModes.getOrNull(index)?.first?.let { mode ->
-                                        // 深浅色切换：从点击处揭开新主题
-                                        themeModeSwitch {
-                                            themeMode = mode
-                                            AppSettingsStore.setThemeMode(ctx, mode)
-                                            AppThemeColors.refresh(ctx)
-                                        }
-                                    }
-                                },
-                            )
-                            }
                             SwitchPreference(
                                 title = stringResource(R.string.settings_default_theme_particles),
                                 checked = defaultThemeParticlesEnabled,
@@ -660,40 +604,6 @@ internal fun AppSettingsScreen() {
                         }
                     }
                 }
-                stagedItem(7, staged) {
-                    MiuixCard(modifier = Modifier.pressSquishGroup().staggeredEntrance(7).fillMaxWidth().glassBorder(AppItemShape), cornerRadius = AppItemCornerRadius) {
-                        Column(Modifier.padding(vertical = 4.dp)) {
-                            // 平板侧边栏：开启时平板/大窗口下导航移到侧边，关闭则保持底部导航
-                            SwitchPreference(
-                                title = stringResource(R.string.settings_side_rail),
-                                summary = stringResource(R.string.settings_side_rail_summary),
-                                checked = sideRailEnabled,
-                                onCheckedChange = { checked ->
-                                    AppSettingsStore.setSideRailEnabled(ctx, checked)
-                                },
-                            )
-                            // 侧栏样式：收缩栏（贴边全高、可折叠，默认）与固定栏（旧版悬浮卡片侧栏）
-                            OverlayDropdownPreference(
-                                title = stringResource(R.string.settings_side_rail_style),
-                                items = listOf(
-                                    stringResource(R.string.settings_side_rail_style_collapsible),
-                                    stringResource(R.string.settings_side_rail_style_fixed),
-                                ),
-                                selectedIndex = if (sideRailStyle == AppSettingsStore.SIDE_RAIL_STYLE_FIXED) 1 else 0,
-                                onSelectedIndexChange = { index ->
-                                    AppSettingsStore.setSideRailStyle(
-                                        ctx,
-                                        if (index == 1) {
-                                            AppSettingsStore.SIDE_RAIL_STYLE_FIXED
-                                        } else {
-                                            AppSettingsStore.SIDE_RAIL_STYLE_COLLAPSIBLE
-                                        },
-                                    )
-                                },
-                            )
-                        }
-                    }
-                }
                 stagedItem(8, staged) {
                     MiuixCard(modifier = Modifier.pressSquishGroup().staggeredEntrance(8).fillMaxWidth().glassBorder(AppItemShape), cornerRadius = AppItemCornerRadius) {
                         Column(Modifier.padding(vertical = 4.dp)) {
@@ -709,29 +619,6 @@ internal fun AppSettingsScreen() {
                                 checked = engineCardIcon,
                                 onCheckedChange = { checked ->
                                     AppSettingsStore.setEngineCardIconEnabled(ctx, checked)
-                                },
-                            )
-                        }
-                    }
-                }
-                stagedItem(9, staged) {
-                    MiuixCard(modifier = Modifier.pressSquishGroup().staggeredEntrance(9).fillMaxWidth().glassBorder(AppItemShape), cornerRadius = AppItemCornerRadius) {
-                        Column(Modifier.padding(vertical = 4.dp)) {
-                            GameCardCornerPreference()
-                            // 游戏页卡片名称隐藏【】/[] 标签（切换即时生效并持久化）
-                            SwitchPreference(
-                                title = stringResource(R.string.settings_game_card_hide_title_tag),
-                                checked = hideCardTitleTag,
-                                onCheckedChange = { checked ->
-                                    AppSettingsStore.setGameCardHideTitleTag(ctx, checked)
-                                },
-                            )
-                            // 游戏页卡片左上角引擎类型角标（默认关，切换即时生效并持久化）
-                            SwitchPreference(
-                                title = stringResource(R.string.settings_game_card_badge),
-                                checked = gameCardBadge,
-                                onCheckedChange = { checked ->
-                                    AppSettingsStore.setGameCardBadgeEnabled(ctx, checked)
                                 },
                             )
                         }
@@ -1054,4 +941,195 @@ private fun ComposeColor.toHex(): String {
         ((green * 255f).roundToInt() shl 8) or
         (blue * 255f).roundToInt()
     return String.format("#%06X", argb and 0xFFFFFF)
+}
+
+/**
+ * 外观设置子页：深浅色、应用圆角、导航侧边栏、游戏卡片风格与卡片外观。
+ * 由应用设置「外观」入口进入；这些设置原先位于应用设置列表中。
+ */
+@Composable
+private fun AppearanceSettingsScreen() {
+    val ctx = LocalContext.current
+    val fixedPalette = AppThemeColors.hasFixedContentPalette
+    val sideRailEnabled by AppSettingsStore.sideRailState.collectSettingAsState()
+    val sideRailStyle by AppSettingsStore.sideRailStyleState.collectSettingAsState()
+    val hideCardTitleTag by AppSettingsStore.gameCardTitleTagState.collectSettingAsState()
+    val gameCardBadge by AppSettingsStore.gameCardBadgeState.collectSettingAsState()
+    val cardStyle by AppSettingsStore.gameCardStyleState.collectSettingAsState()
+    LaunchedEffect(Unit) {
+        withContext(Dispatchers.IO) {
+            AppSettingsStore.initSideRail(ctx)
+            AppSettingsStore.initGameCardStyle(ctx)
+            AppSettingsStore.initGameCardCorners(ctx)
+            AppSettingsStore.initGameCardHideTitleTag(ctx)
+            AppSettingsStore.initGameCardBadge(ctx)
+        }
+    }
+
+    MiuixSettingsTheme {
+        MiuixScaffold(
+            modifier = Modifier.fillMaxSize(),
+            containerColor = ComposeColor.Transparent,
+            contentWindowInsets = WindowInsets(0.dp),
+            topBar = {
+                AppSecondaryTopBar(
+                    title = stringResource(R.string.settings_appearance),
+                    background = ComposeColor.Transparent,
+                    contentColor = TopBarContentColor,
+                )
+            },
+        ) { innerPadding ->
+            LazyColumn(
+                modifier = Modifier.fillMaxSize()
+                    .padding(horizontal = 12.dp)
+                    .padding(top = innerPadding.calculateTopPadding()),
+                contentPadding = PaddingValues(top = 12.dp, bottom = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                item {
+                    MiuixCard(modifier = Modifier.fillMaxWidth().glassBorder(AppItemShape), cornerRadius = AppItemCornerRadius) {
+                        Column(Modifier.padding(vertical = 4.dp)) {
+                            // 应用圆角调整
+                            val radiusSteps = AppSettingsStore.APP_CORNER_RADIUS_STEPS
+                            val cornerRadius = AppThemeColors.appCornerRadius
+                            val cornerRadiusLabel = stringResource(R.string.settings_app_corner_radius)
+                            SliderValueHeader(
+                                title = cornerRadiusLabel,
+                                value = stringResource(R.string.settings_app_corner_radius_value, cornerRadius),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(start = 16.dp, end = 16.dp, top = 10.dp),
+                            )
+                            Slider(
+                                value = cornerRadius.toFloat(),
+                                onValueChange = { raw ->
+                                    val snapped = AppSettingsStore.normalizeAppCornerRadius(raw.roundToInt())
+                                    if (snapped != AppThemeColors.appCornerRadius) {
+                                        AppThemeColors.applyAppCornerRadius(snapped)
+                                        AppSettingsStore.setAppCornerRadius(ctx, snapped)
+                                    }
+                                },
+                                valueRange = radiusSteps.first().toFloat()..radiusSteps.last().toFloat(),
+                                steps = radiusSteps.size - 2,
+                                showKeyPoints = true,
+                                hapticEffect = SliderDefaults.SliderHapticEffect.Step,
+                                modifier = Modifier
+                                    .padding(horizontal = 16.dp, vertical = 4.dp)
+                                    .semantics { contentDescription = cornerRadiusLabel },
+                            )
+                            // 深浅色：纯白 / 深色 / 跟随系统（玻璃外观下固定配色，置灰）
+                            val themeModeSwitch = rememberThemeSwitch()
+                            var themeMode by remember { mutableStateOf(AppSettingsStore.getThemeMode(ctx)) }
+                            val themeModes = listOf(
+                                AppSettingsStore.THEME_MODE_SYSTEM to stringResource(R.string.common_follow_system),
+                                AppSettingsStore.THEME_MODE_LIGHT to stringResource(R.string.settings_theme_mode_light),
+                                AppSettingsStore.THEME_MODE_DARK to stringResource(R.string.settings_theme_mode_dark),
+                            )
+                            val modeIndex = themeModes.indexOfFirst { it.first == themeMode }
+                                .let { if (it < 0) 1 else it }
+                            BlurCrossfade(
+                                targetState = fixedPalette,
+                                modifier = Modifier.fillMaxWidth(),
+                                label = "appearanceThemeModeEnabled",
+                            ) { disabled ->
+                                OverlayDropdownPreference(
+                                    title = stringResource(R.string.settings_theme_mode),
+                                    summary = if (disabled) stringResource(R.string.settings_disabled_in_glass_style) else null,
+                                    items = themeModes.map { it.second },
+                                    selectedIndex = modeIndex,
+                                    enabled = !disabled,
+                                    onSelectedIndexChange = { index ->
+                                        themeModes.getOrNull(index)?.first?.let { mode ->
+                                            themeModeSwitch {
+                                                themeMode = mode
+                                                AppSettingsStore.setThemeMode(ctx, mode)
+                                                AppThemeColors.refresh(ctx)
+                                            }
+                                        }
+                                    },
+                                )
+                            }
+                        }
+                    }
+                }
+                item {
+                    MiuixCard(modifier = Modifier.fillMaxWidth().glassBorder(AppItemShape), cornerRadius = AppItemCornerRadius) {
+                        Column(Modifier.padding(vertical = 4.dp)) {
+                            // 游戏页卡片风格：横向（默认）/ 瀑布 / 网格 / 列表 / 书架
+                            val cardStyles = listOf(
+                                AppSettingsStore.GAME_CARD_STYLE_HORIZONTAL to stringResource(R.string.settings_game_card_style_horizontal),
+                                AppSettingsStore.GAME_CARD_STYLE_WATERFALL to stringResource(R.string.settings_game_card_style_waterfall),
+                                AppSettingsStore.GAME_CARD_STYLE_GRID to stringResource(R.string.settings_game_card_style_grid),
+                                AppSettingsStore.GAME_CARD_STYLE_COVER_FLOW to stringResource(R.string.settings_game_card_style_cover_flow),
+                                AppSettingsStore.GAME_CARD_STYLE_SHELF to stringResource(R.string.settings_game_card_style_shelf),
+                            )
+                            OverlayDropdownPreference(
+                                title = stringResource(R.string.settings_game_card_style_title),
+                                items = cardStyles.map { it.second },
+                                selectedIndex = cardStyles.indexOfFirst { it.first == cardStyle }.coerceAtLeast(0),
+                                onSelectedIndexChange = { index ->
+                                    cardStyles.getOrNull(index)?.first?.let { AppSettingsStore.setGameCardStyle(ctx, it) }
+                                },
+                            )
+                        }
+                    }
+                }
+                item {
+                    MiuixCard(modifier = Modifier.fillMaxWidth().glassBorder(AppItemShape), cornerRadius = AppItemCornerRadius) {
+                        Column(Modifier.padding(vertical = 4.dp)) {
+                            // 导航栏侧边：开启后导航移到屏幕侧边（默认收起为图标栏），关闭则保持底部导航
+                            SwitchPreference(
+                                title = stringResource(R.string.settings_side_rail),
+                                summary = stringResource(R.string.settings_side_rail_summary),
+                                checked = sideRailEnabled,
+                                onCheckedChange = { checked ->
+                                    AppSettingsStore.setSideRailEnabled(ctx, checked)
+                                },
+                            )
+                            OverlayDropdownPreference(
+                                title = stringResource(R.string.settings_side_rail_style),
+                                items = listOf(
+                                    stringResource(R.string.settings_side_rail_style_collapsible),
+                                    stringResource(R.string.settings_side_rail_style_fixed),
+                                ),
+                                selectedIndex = if (sideRailStyle == AppSettingsStore.SIDE_RAIL_STYLE_FIXED) 1 else 0,
+                                onSelectedIndexChange = { index ->
+                                    AppSettingsStore.setSideRailStyle(
+                                        ctx,
+                                        if (index == 1) {
+                                            AppSettingsStore.SIDE_RAIL_STYLE_FIXED
+                                        } else {
+                                            AppSettingsStore.SIDE_RAIL_STYLE_COLLAPSIBLE
+                                        },
+                                    )
+                                },
+                            )
+                        }
+                    }
+                }
+                item {
+                    MiuixCard(modifier = Modifier.fillMaxWidth().glassBorder(AppItemShape), cornerRadius = AppItemCornerRadius) {
+                        Column(Modifier.padding(vertical = 4.dp)) {
+                            GameCardCornerPreference()
+                            SwitchPreference(
+                                title = stringResource(R.string.settings_game_card_hide_title_tag),
+                                checked = hideCardTitleTag,
+                                onCheckedChange = { checked ->
+                                    AppSettingsStore.setGameCardHideTitleTag(ctx, checked)
+                                },
+                            )
+                            SwitchPreference(
+                                title = stringResource(R.string.settings_game_card_badge),
+                                checked = gameCardBadge,
+                                onCheckedChange = { checked ->
+                                    AppSettingsStore.setGameCardBadgeEnabled(ctx, checked)
+                                },
+                            )
+                        }
+                    }
+                }
+                item { BottomInsetSpacer() }
+            }
+        }
+    }
 }

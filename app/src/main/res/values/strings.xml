@@ -106,8 +106,8 @@
     <string name="settings_particles_snow">随风飘雪</string>
     <string name="settings_engine_tabs">引擎页分类显示</string>
     <string name="settings_engine_card_icon">显示引擎卡片图标</string>
-    <string name="settings_side_rail">平板侧边栏</string>
-    <string name="settings_side_rail_summary">平板/大窗口下导航移到侧边；关闭后保持底部导航</string>
+    <string name="settings_side_rail">侧边导航栏</string>
+    <string name="settings_side_rail_summary">导航栏放在屏幕侧边，省出底部空间；关闭后保持底部导航</string>
     <string name="settings_side_rail_style">侧边栏样式</string>
     <string name="settings_side_rail_style_collapsible">收缩栏</string>
     <string name="settings_side_rail_style_fixed">固定栏</string>
@@ -167,6 +167,10 @@
     <string name="game_sort_recent">最近游玩</string>
     <string name="settings_game_card_corner_radius">游戏卡片单独圆角</string>
     <string name="settings_game_card_style_waterfall">瀑布</string>
+    <string name="settings_game_card_style_horizontal">横向</string>
+    <string name="settings_appearance">外观</string>
+    <string name="settings_appearance_summary">深浅色、圆角、侧边导航与游戏卡片</string>
+    <string name="settings_game_card_style_title">游戏卡片风格</string>
     <string name="settings_game_card_style_grid">网格</string>
     <string name="settings_game_card_style_cover_flow">列表</string>
     <string name="settings_game_card_style_shelf">书架</string>

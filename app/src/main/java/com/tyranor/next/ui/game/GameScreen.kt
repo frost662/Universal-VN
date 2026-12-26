@@ -66,9 +66,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyHorizontalGrid
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed as gridItemsIndexed
@@ -484,6 +486,7 @@ private fun GameLibraryContent(
     // Modifier.animateItem() 给几百张卡片同时起弹簧（实测 P50 5→14~18 ms、卡顿率 12%→43%）。
     val gridState = key(conditions) { rememberLazyStaggeredGridState() }
     val uniformGridState = key(conditions) { rememberLazyGridState() }
+    val horizontalGridState = key(conditions) { rememberLazyGridState() }
     // 封面 / 绑定等与排序键无关的字段逐条更新时沿用上一次的排序次序，避免每张封面都整表重排。
     val titleLanguage = LocalTitleLanguage.current
     val sortedGamesCache = remember(titleLanguage) { SortedGamesCache { rows, mode -> sortGames(rows, mode, titleLanguage) } }
@@ -744,6 +747,14 @@ private fun GameLibraryContent(
                                     },
                                 )
                             }
+                            // 「横向」风格（默认）：单行横向滚动，游戏越多越向右延伸
+                            AppSettingsStore.GAME_CARD_STYLE_HORIZONTAL -> HorizontalGameGrid(
+                                games = filteredGames,
+                                cardShape = cardShape,
+                                gridState = horizontalGridState,
+                                onGameClick = { if (contentInteractive) onGameClick(it) },
+                                onGameLongClick = { if (contentInteractive) onGameLongClick(it) },
+                            )
                             // 「网格」风格：恢复瀑布流之前的等高网格
                             AppSettingsStore.GAME_CARD_STYLE_GRID -> UniformGameGrid(
                                 games = filteredGames,
@@ -3007,6 +3018,57 @@ internal fun UniformGameGrid(
             UniformGameCard(
                 // 搜索 / 排序 / 增删时卡片位置弹簧过渡；首屏依次弹入（与瀑布流一致）
                 modifier = listItemMotion(ListItemPlacement.Reflow).staggeredEntrance(index)
+                    .scrollJelly(gridJelly, strength = 0.03f),
+                game = game,
+                cardShape = cardShape,
+                coverTier = coverTier,
+                onClick = { onGameClick(game) },
+                onLongClick = { onGameLongClick(game) },
+                hideTitleTag = hideTitleTag,
+                showEngineBadge = showEngineBadge,
+            )
+        }
+    }
+}
+
+/**
+ * 游戏页「横向」卡片风格（默认）：单行横向滚动，游戏越多向右延伸。
+ * 卡片宽度由可用高度推算：封面 3:4，高度扣掉上下留白与封面下方标题区。
+ */
+@Composable
+internal fun HorizontalGameGrid(
+    games: List<ScanGame>,
+    cardShape: Shape,
+    gridState: LazyGridState,
+    onGameClick: (ScanGame) -> Unit,
+    onGameLongClick: (ScanGame) -> Unit,
+) = BoxWithConstraints(Modifier.fillMaxSize()) {
+    val density = LocalDensity.current
+    val verticalPadding = 12.dp
+    val titleArea = 40.dp
+    val coverHeight = (maxHeight - verticalPadding * 2 - titleArea).coerceAtLeast(120.dp)
+    val cardWidth = coverHeight * 3f / 4f
+    val coverTier = CoverDecodeTier.forWidth(with(density) { cardWidth.roundToPx() })
+    val hideTitleTag by AppSettingsStore.gameCardTitleTagState.collectSettingAsState()
+    val showEngineBadge by AppSettingsStore.gameCardBadgeState.collectSettingAsState()
+    val gridJelly = rememberScrollJellyState()
+    LazyHorizontalGrid(
+        rows = GridCells.Fixed(1),
+        state = gridState,
+        modifier = Modifier.fillMaxSize().scrollJellyHost(gridJelly),
+        contentPadding = PaddingValues(
+            start = GameGridSideInset, end = GameGridSideInset, top = verticalPadding, bottom = verticalPadding,
+        ),
+        horizontalArrangement = Arrangement.spacedBy(GameGridColumnGap),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        gridItemsIndexed(
+            items = games,
+            key = { _, game -> gameCardItemKey(game) },
+            contentType = { _, _ -> "game_card" },
+        ) { index, game ->
+            UniformGameCard(
+                modifier = Modifier.width(cardWidth).staggeredEntrance(index)
                     .scrollJelly(gridJelly, strength = 0.03f),
                 game = game,
                 cardShape = cardShape,

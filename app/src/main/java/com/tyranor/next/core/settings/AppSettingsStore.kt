@@ -317,8 +317,11 @@ object AppSettingsStore {
     /** 书架：游戏盒立在搁板上，居中的一盒正面朝外，其余侧转露出书脊，下方刻度尺可拖动快速翻找。 */
     const val GAME_CARD_STYLE_SHELF = "shelf"
 
-    /** 卡片风格默认值：瀑布。 */
-    const val DEFAULT_GAME_CARD_STYLE = GAME_CARD_STYLE_WATERFALL
+    /** 横向（默认）：单行横向滚动，游戏越多越向右延伸。 */
+    const val GAME_CARD_STYLE_HORIZONTAL = "horizontal"
+
+    /** 卡片风格默认值：横向。 */
+    const val DEFAULT_GAME_CARD_STYLE = GAME_CARD_STYLE_HORIZONTAL
 
     /** 卡片引擎角标默认值：关。 */
     const val DEFAULT_GAME_CARD_BADGE = false
@@ -394,8 +397,8 @@ object AppSettingsStore {
     /** 平板侧边栏内存态：设置页切换后主界面即时重组（平板判定 + 本开关决定是否用侧栏）。 */
     val sideRailState: MutableStateFlow<Boolean> = MutableStateFlow(DEFAULT_SIDE_RAIL_ENABLED)
 
-    /** 平板侧栏收起为仅图标（默认展开）。 */
-    const val DEFAULT_SIDE_RAIL_COLLAPSED = false
+    /** 侧边导航收起为仅图标（默认收起，手机与平板一致）。 */
+    const val DEFAULT_SIDE_RAIL_COLLAPSED = true
 
     /** 平板侧栏折叠内存态：点击折叠按钮后主界面即时重组。 */
     val sideRailCollapsedState: MutableStateFlow<Boolean> = MutableStateFlow(DEFAULT_SIDE_RAIL_COLLAPSED)
@@ -1137,14 +1140,15 @@ object AppSettingsStore {
     fun getGameCardStyle(c: Context): String =
         normalizeGameCardStyle(prefs(c).getString(KEY_GAME_CARD_STYLE, DEFAULT_GAME_CARD_STYLE))
 
-    /** 卡片风格归一：仅接受 waterfall / uniform_grid / cover_flow / shelf；历史值 grid 与空值回退瀑布。 */
+    /** 卡片风格归一：接受 horizontal / waterfall / uniform_grid / cover_flow / shelf；空值与未知值回退横向。 */
     fun normalizeGameCardStyle(style: String?): String =
         when (style?.trim()?.lowercase()) {
+            GAME_CARD_STYLE_HORIZONTAL -> GAME_CARD_STYLE_HORIZONTAL
+            GAME_CARD_STYLE_WATERFALL -> GAME_CARD_STYLE_WATERFALL
             GAME_CARD_STYLE_GRID -> GAME_CARD_STYLE_GRID
             GAME_CARD_STYLE_COVER_FLOW -> GAME_CARD_STYLE_COVER_FLOW
             GAME_CARD_STYLE_SHELF -> GAME_CARD_STYLE_SHELF
-            // 历史值 "grid"（当时渲染瀑布流）与空值/未知值统一归一到瀑布，避免升级后样式跳变
-            else -> GAME_CARD_STYLE_WATERFALL
+            else -> GAME_CARD_STYLE_HORIZONTAL
         }
 
     fun setGameCardStyle(c: Context, style: String) {
