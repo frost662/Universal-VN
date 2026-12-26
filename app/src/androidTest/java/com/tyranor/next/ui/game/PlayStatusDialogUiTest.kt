@@ -24,7 +24,6 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.tyranor.next.R
 import com.tyranor.next.core.auth.BangumiAuthStore
-import com.tyranor.next.core.auth.HikarinagiAuthStore
 import com.tyranor.next.core.auth.NextMoeAuthStore
 import com.tyranor.next.core.auth.SecureAuthStore
 import com.tyranor.next.core.auth.VndbAuthStore
@@ -85,7 +84,6 @@ class PlayStatusDialogUiTest {
         PlayStatusSummaryCache.clearForTest()
         runCatching { BangumiAuthStore.clear(context) }
         runCatching { VndbAuthStore.clear(context) }
-        runCatching { HikarinagiAuthStore.clear(context) }
         runCatching { NextMoeAuthStore.clear(context) }
     }
 
@@ -96,7 +94,6 @@ class PlayStatusDialogUiTest {
             runCatching { PlayStatusSummaryCache.clearForTest() }
             runCatching { BangumiAuthStore.clear(context) }
             runCatching { VndbAuthStore.clear(context) }
-            runCatching { HikarinagiAuthStore.clear(context) }
             runCatching { NextMoeAuthStore.clear(context) }
             runCatching { GameLibraryFacade.seedGamesForTest(null) }
             runCatching { GameLibraryFacade.skipPersistForTest = false }

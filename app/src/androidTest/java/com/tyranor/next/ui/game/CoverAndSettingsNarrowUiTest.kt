@@ -372,7 +372,6 @@ class CoverAndSettingsNarrowUiTest {
         composeRule.onNodeWithText(context.getString(R.string.game_play_status_title)).assertIsDisplayed()
         composeRule.onNodeWithText("Bangumi").assertIsDisplayed()
         composeRule.onNodeWithText("VNDB").assertIsDisplayed()
-        composeRule.onNodeWithText("Hikarinagi").assertIsDisplayed()
         composeRule.onNodeWithText(context.getString(R.string.cover_source_nextmoe)).assertIsDisplayed()
     }
 }

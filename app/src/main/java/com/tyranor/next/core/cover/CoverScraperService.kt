@@ -5,10 +5,6 @@ import com.tyranor.next.core.diagnostics.AppDiagnostics
 import android.content.Context
 import android.net.Uri
 import android.util.Log
-import com.tyranor.next.core.auth.HikarinagiAccessTokenResult
-import com.tyranor.next.core.auth.HikarinagiAuthError
-import com.tyranor.next.core.auth.HikarinagiAuthService
-import com.tyranor.next.core.auth.HikarinagiAuthStore
 import com.tyranor.next.core.game.model.ScanGame
 import com.tyranor.next.core.game.model.GameTitleLanguage
 import com.tyranor.next.core.game.scan.EngineScanner
@@ -48,8 +44,6 @@ data class CoverSearchCandidate(
     val vndbId: String? = null,
     /** Bangumi 候选携带的条目 id（绑定后可写入游戏库）。 */
     val bangumiId: String? = null,
-    /** Hikarinagi 候选携带的条目 id（绑定后可写入游戏库）。 */
-    val hikarinagiId: String? = null,
     /** 未萌 NextMoe 候选携带的作品 id（catalog work id，绑定后可写入游戏库）。 */
     val nextmoeId: String? = null,
     val metadataTitle: String? = null,
@@ -229,7 +223,7 @@ object CoverScraperService {
     }
 
     /**
-     * 条目绑定搜索（游玩状态）：接受 VNDB/Bangumi/Hikarinagi/NextMoe 可绑定来源，与封面搜索共用候选
+     * 条目绑定搜索（游玩状态）：接受 VNDB/Bangumi/NextMoe 可绑定来源，与封面搜索共用候选
      * 清洗/映射，但不校验封面来源启用开关（绑定能力独立于封面刮削开关）。失败抛出
      * [CoverSearchException]，由 [PlayStatusService.searchBindingCandidates] 收敛为错误码。
      */
@@ -242,7 +236,6 @@ object CoverScraperService {
         require(
             source == AppSettingsStore.COVER_SOURCE_VNDB ||
                 source == AppSettingsStore.COVER_SOURCE_BANGUMI ||
-                source == AppSettingsStore.COVER_SOURCE_HIKARINAGI ||
                 source == AppSettingsStore.COVER_SOURCE_NEXTMOE,
         ) {
             "unsupported binding source: $source"
@@ -334,15 +327,11 @@ object CoverScraperService {
     ): TitleNames {
         if (!titlesEnabled(context, candidate.source)) return emptyMap()
         if (candidate.names.isNotEmpty()) return candidate.names
-        // Hikarinagi 搜索结果只有展示标题，Steam 商店名称也可能回退为其他语言。
+        // Steam 商店名称可能回退为其他语言，需要按日文原名对照。
         val needed = GameTitleLanguage.translations.filter { refresh || game.titles.localized[it]?.value == null }
         if (needed.isEmpty()) return emptyMap()
         return runCatchingCancellable {
             when (candidate.source) {
-                AppSettingsStore.COVER_SOURCE_HIKARINAGI -> {
-                    val token = HikarinagiAuthService.getValidAccessToken(context) ?: return@runCatchingCancellable emptyMap()
-                    HikarinagiCoverSource.workDetail(token, candidate.id)?.let(LocalizedTitleResolver::hikari).orEmpty()
-                }
                 AppSettingsStore.COVER_SOURCE_STEAM -> SteamCoverSource.selectedTitles(
                     candidate, listOfNotNull(game.titles.language ?: AppSettingsStore.effectiveTitleLanguage(context)), needed,
                 )
@@ -358,7 +347,6 @@ object CoverScraperService {
     private fun ScanGame.mergeCoverBind(candidate: CoverSearchCandidate): ScanGame = copy(
         vndbId = resolveBoundIdOnCoverBind(candidate.source, AppSettingsStore.COVER_SOURCE_VNDB, vndbId, candidate.vndbId),
         bangumiId = resolveBoundIdOnCoverBind(candidate.source, AppSettingsStore.COVER_SOURCE_BANGUMI, bangumiId, candidate.bangumiId),
-        hikarinagiId = resolveBoundIdOnCoverBind(candidate.source, AppSettingsStore.COVER_SOURCE_HIKARINAGI, hikarinagiId, candidate.hikarinagiId),
         nextmoeId = resolveBoundIdOnCoverBind(candidate.source, AppSettingsStore.COVER_SOURCE_NEXTMOE, nextmoeId, candidate.nextmoeId),
         metadataTitle = candidate.metadataTitle?.takeIf { title -> title.isNotBlank() } ?: metadataTitle,
     )
@@ -392,7 +380,6 @@ object CoverScraperService {
                     ?: return null
                 game.copy(coverUri = uri, coverSource = source, vndbId = hit.id, metadataTitle = hit.metadataTitle)
             }
-            AppSettingsStore.COVER_SOURCE_HIKARINAGI -> HikarinagiCoverSource.fetchBestCover(context, game, download, names.takeIf { lookupTitles })
             AppSettingsStore.COVER_SOURCE_STEAM -> SteamCoverSource.fetchBestCover(
                 context, game, download, names, requestedLanguages, lookupTitles,
             )
@@ -409,9 +396,8 @@ object CoverScraperService {
         requireCover: Boolean = true,
     ): List<CoverSearchCandidate> =
         when (source) {
-            AppSettingsStore.COVER_SOURCE_HIKARINAGI -> HikarinagiCoverSource.searchCandidates(context, keyword, limit, requireCover)
             // 条目绑定搜索（requireCover=false）下 Bangumi 不丢弃无封面条目：绑定只消费
-            // 条目 id 与标题（与 Hikarinagi 分支的 requireCover 透传一致）
+            // 条目 id 与标题
             AppSettingsStore.COVER_SOURCE_BANGUMI -> BangumiCoverService.searchCandidates(keyword, limit, requireCover, context)
             AppSettingsStore.COVER_SOURCE_STEAM -> SteamCoverSource.searchCandidates(keyword, limit)
             AppSettingsStore.COVER_SOURCE_VNDB -> VndbCoverService.searchCandidates(context, keyword, limit, vndbId).map {
@@ -432,157 +418,6 @@ object CoverScraperService {
             AppSettingsStore.COVER_SOURCE_NEXTMOE -> NextMoeCoverService.searchCandidates(keyword, vndbId, limit, context)
             else -> emptyList()
         }
-
-    internal fun hikarinagiTokenFailureToCoverError(
-        result: HikarinagiAccessTokenResult,
-        needsReauth: Boolean,
-    ): CoverErrorCode = when (result) {
-        is HikarinagiAccessTokenResult.Success ->
-            error("Success has no CoverErrorCode")
-        HikarinagiAccessTokenResult.ConfigMissing -> CoverErrorCode.HIKARINAGI_AUTH_EXPIRED
-        HikarinagiAccessTokenResult.RefreshFailed ->
-            if (needsReauth) CoverErrorCode.HIKARINAGI_AUTH_EXPIRED else CoverErrorCode.HIKARINAGI_NETWORK
-    }
-}
-
-private object HikarinagiCoverSource {
-    private const val SEARCH_URL = "https://api.hikarinagi.org/v3/search"
-    private const val IMAGE_BASE_URL = "https://imagesp.yurari.moe/"
-
-    fun workDetail(token: String, id: String): JSONObject? {
-        if (id.isEmpty() || !id.all(Char::isDigit)) return null
-        return httpJson("https://api.hikarinagi.org/v3/galgames/$id", headers = mapOf("Authorization" to "Bearer $token"))
-            ?.optJSONObject("data")?.takeIf { it.optNonBlankString("id") == id }
-    }
-
-    fun fetchBestCover(context: Context, game: ScanGame, download: Boolean, names: TitleCollection?): ScanGame? {
-        val token = HikarinagiAuthService.getValidAccessToken(context) ?: return null
-        val query = cleanTitle(game.title)
-        val bound = game.hikarinagiId?.takeIf { it.isNotBlank() }
-        val hits = if ((download || bound == null) && query.isNotBlank()) {
-            searchRawCandidates(context, token, query, 5, requireCover = false)
-        } else emptyList()
-        val id = bound ?: hits.singleOrNull { it.title.equals(query, ignoreCase = true) }?.id
-            ?: hits.singleOrNull()?.id
-        if (names != null && id != null) {
-            val detail = runCatchingCancellable { workDetail(token, id) }.getOrNull()
-            if (detail != null) {
-                val values = LocalizedTitleResolver.hikari(detail)
-                if (id == bound || values.values.any { it.equals(query, true) } ||
-                    detail.optNonBlankString("origin_title").equals(query, true)
-                ) names.add(AppSettingsStore.COVER_SOURCE_HIKARINAGI, values)
-            }
-        }
-        if (!download) return null
-        // 已确认作品时，另一作品的高分封面不能成为该绑定的封面。
-        val candidate = hits.filter { it.coverUrl.isNotBlank() && (id == null || it.id == id) }.maxByOrNull { it.score } ?: return null
-
-        val cover = CoverImageCache.downloadForBinding(
-            context,
-            candidate.coverUrl,
-            game.uri,
-            source = AppSettingsStore.COVER_SOURCE_HIKARINAGI,
-        )
-            ?: return null
-        return game.copy(
-            coverUri = cover,
-            coverSource = AppSettingsStore.COVER_SOURCE_HIKARINAGI,
-            // 已有绑定优先：搜索首条命中可能与手工绑定不是同一条目，覆盖会让状态写入打到错误条目
-            hikarinagiId = game.hikarinagiId?.takeIf { it.isNotBlank() } ?: candidate.id.takeIf { it.isNotBlank() },
-            metadataTitle = game.metadataTitle?.takeIf { it.isNotBlank() }
-                ?: candidate.title.trim().ifBlank { null },
-        )
-    }
-
-    fun searchCandidates(
-        context: Context,
-        keyword: String,
-        limit: Int,
-        requireCover: Boolean = true,
-    ): List<CoverSearchCandidate> {
-        if (!HikarinagiAuthStore.getStatus(context).authorized) {
-            throw CoverSearchException(CoverErrorCode.HIKARINAGI_AUTH_MISSING)
-        }
-        val token = when (val tokenResult = HikarinagiAuthService.getValidAccessTokenResult(context)) {
-            is HikarinagiAccessTokenResult.Success -> tokenResult.accessToken
-            else -> throw CoverSearchException(
-                CoverScraperService.hikarinagiTokenFailureToCoverError(
-                    tokenResult,
-                    needsReauth = HikarinagiAuthStore.getStatus(context).needsReauth,
-                ),
-            )
-        }
-        val query = cleanTitle(keyword)
-        if (query.isBlank()) return emptyList()
-        return searchRawCandidates(context, token, query, limit, requireCover = requireCover).map {
-            CoverSearchCandidate(
-                source = AppSettingsStore.COVER_SOURCE_HIKARINAGI,
-                id = it.id,
-                title = it.title,
-                subtitle = firstNonEmpty(it.developer, it.subtitle),
-                // 票数由 UI 依据 score 渲染（见 CoverCandidateOverlay），core 不组装本地化文案
-                detail = detailText("Hikarinagi", it.id, it.subtitle, it.developer),
-                score = it.score,
-                coverUrl = it.coverUrl,
-                hikarinagiId = it.id.takeIf { id -> id.isNotBlank() },
-                metadataTitle = it.title.trim().ifBlank { null },
-            )
-        }
-    }
-
-    private fun searchRawCandidates(
-        context: Context,
-        token: String,
-        query: String,
-        limit: Int,
-        requireCover: Boolean,
-    ): List<CoverCandidate> {
-        val url = "$SEARCH_URL?q=${query.urlEncode()}&types=galgame&page=1&page_size=${limit.coerceIn(1, 10)}"
-        val result = httpJsonResult(url, headers = mapOf("Authorization" to "Bearer $token"))
-        if (result.status == 401) {
-            // 令牌失效与权限缺失分位：401 = 令牌被服务端明确拒绝，属令牌失效语义，在发起请求时
-            // 所持令牌尚未被并发刷新/重登替换的前提下置位 needsReauth；权限缺失（403）不在
-            // 搜索路径置位，与游玩状态读路径的独立 permission_error 位互不影响
-            HikarinagiAuthStore.markNeedsReauthIfAccessTokenMatches(context, token, HikarinagiAuthError.EXPIRED.name)
-            throw CoverSearchException(CoverErrorCode.HIKARINAGI_AUTH_EXPIRED)
-        }
-        if (result.status == 429) {
-            throw CoverSearchException(CoverErrorCode.HIKARINAGI_RETRY)
-        }
-        val json = result.json?.takeIf { result.status in 200..299 }
-            ?: throw CoverSearchException(CoverErrorCode.HIKARINAGI_NETWORK)
-        if (!json.optBoolean("success", false)) throw CoverSearchException(CoverErrorCode.HIKARINAGI_RETRY)
-        val items = json.optJSONObject("data")?.optJSONArray("items") ?: return emptyList()
-        return (0 until items.length()).asSequence()
-            .mapNotNull { items.optJSONObject(it) }
-            .filter { it.optNonBlankString("type") == "galgame" }
-            .mapNotNull { item ->
-                val id = item.optNonBlankString("id").orEmpty()
-                if (id.isBlank()) return@mapNotNull null
-                val cover = item.optJSONObject("cover")
-                val coverUrl = cover?.let { resolveHikarinagiImageUrl(it.optNonBlankString("url").orEmpty()) }.orEmpty()
-                if (requireCover && coverUrl.isBlank()) return@mapNotNull null
-                val subtitle = item.optNonBlankString("subtitle").orEmpty()
-                val developer = item.optNonBlankString("developer").orEmpty()
-                CoverCandidate(
-                    id = id,
-                    title = firstNonEmpty(item.optNonBlankString("title").orEmpty(), subtitle),
-                    subtitle = subtitle,
-                    developer = developer,
-                    coverUrl = coverUrl,
-                    score = cover?.optInt("votes", 0) ?: 0,
-                )
-            }
-            .toList()
-    }
-
-    private fun resolveHikarinagiImageUrl(raw: String): String {
-        val value = raw.trim()
-        if (value.isBlank() || value.equals("null", ignoreCase = true)) return ""
-        val parsed = runCatching { Uri.parse(value) }.getOrNull() ?: return ""
-        if (parsed.isAbsolute) return parsed.toString()
-        return Uri.parse(IMAGE_BASE_URL).buildUpon().appendEncodedPath(value.trimStart('/')).build().toString()
-    }
 }
 
 private object SteamCoverSource {

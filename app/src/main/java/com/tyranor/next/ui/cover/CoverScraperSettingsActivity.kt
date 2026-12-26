@@ -53,10 +53,6 @@ import com.tyranor.next.core.auth.BangumiAuthService
 import com.tyranor.next.core.auth.BangumiAuthStatus
 import com.tyranor.next.core.auth.BangumiAuthStore
 import com.tyranor.next.core.auth.BangumiTokenVerification
-import com.tyranor.next.core.auth.HikarinagiAuthError
-import com.tyranor.next.core.auth.HikarinagiAuthService
-import com.tyranor.next.core.auth.HikarinagiAuthStatus
-import com.tyranor.next.core.auth.HikarinagiAuthStore
 import com.tyranor.next.core.auth.NextMoeAuthError
 import com.tyranor.next.core.auth.NextMoeAuthService
 import com.tyranor.next.core.auth.NextMoeAuthStatus
@@ -95,7 +91,6 @@ import com.tyranor.next.ui.common.motion.skipEntranceOnDrag
 import com.tyranor.next.ui.common.motion.RollingNumberText
 import com.tyranor.next.ui.common.motion.pressSquishGroup
 import com.tyranor.next.ui.common.motion.staggeredEntrance
-import com.tyranor.next.ui.auth.HikarinagiOAuthCallbackActivity
 import com.tyranor.next.theme.AppComponentShape
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -149,7 +144,6 @@ internal fun CoverScraperSettingsScreen() {
         scope.launch { withContext(Dispatchers.IO) { clear() } }
     }
     var launchingAuth by remember { mutableStateOf(false) }
-    val authVersion by HikarinagiAuthStore.statusVersion.collectAsStateWithLifecycle()
     val bangumiAuthVersion by BangumiAuthStore.statusVersion.collectAsStateWithLifecycle()
     val vndbAuthVersion by VndbAuthStore.statusVersion.collectAsStateWithLifecycle()
     val nextmoeAuthVersion by NextMoeAuthStore.statusVersion.collectAsStateWithLifecycle()
@@ -168,21 +162,18 @@ internal fun CoverScraperSettingsScreen() {
     // produceState 在后续 statusVersion 刷新时保留上一份非空快照直至新快照就绪，无闪烁。
     val authStatuses by produceState<CoverAuthStatuses?>(
         initialValue = null,
-        authVersion,
         bangumiAuthVersion,
         vndbAuthVersion,
         nextmoeAuthVersion,
     ) {
         value = withContext(Dispatchers.IO) {
             CoverAuthStatuses(
-                hikarinagi = HikarinagiAuthStore.getStatus(ctx),
                 bangumi = BangumiAuthStore.getStatus(ctx),
                 vndb = VndbAuthStore.getStatus(ctx),
                 nextmoe = NextMoeAuthStore.getStatus(ctx),
             )
         }
     }
-    val authStatus = authStatuses?.hikarinagi
     val bangumiAuthStatus = authStatuses?.bangumi
     val vndbAuthStatus = authStatuses?.vndb
     val nextmoeAuthStatus = authStatuses?.nextmoe
@@ -205,14 +196,6 @@ internal fun CoverScraperSettingsScreen() {
     val batchScrapeRunningMessage = stringResource(R.string.game_batch_scraping_running)
     val scrapeResultMessage = scrapeTaskState.result?.let { result ->
         stringResource(R.string.cover_batch_result, result.updatedCount, result.skippedCount, result.failedCount, result.titleCount)
-    }
-
-    LaunchedEffect(authStatus?.authorized, authStatus?.needsReauth, authStatus?.username) {
-        if (authStatus != null && authStatus.authorized && !authStatus.needsReauth && authStatus.username.isBlank()) {
-            withContext(Dispatchers.IO) {
-                HikarinagiAuthService.ensureUsernameLoaded(ctx)
-            }
-        }
     }
 
     LaunchedEffect(bangumiAuthStatus?.authorized, bangumiAuthStatus?.needsReauth, bangumiAuthStatus?.username) {
@@ -252,11 +235,10 @@ internal fun CoverScraperSettingsScreen() {
         NextMoeAuthService.clearAuthEvent(event.eventId)
     }
 
-    // 预热 Bangumi/Hikarinagi 授权服务：消除点击「授权」时的 AuthorizationService 构造卡顿
+    // 预热 Bangumi 授权服务：消除点击「授权」时的 AuthorizationService 构造卡顿
     LaunchedEffect(Unit) {
         withContext(Dispatchers.IO) {
             BangumiAuthService.prewarm(ctx)
-            HikarinagiAuthService.prewarm(ctx)
         }
     }
 
@@ -327,21 +309,11 @@ internal fun CoverScraperSettingsScreen() {
                 ) {
                     item {
                         val rowState = CoverSourceRowState(
-                            hikarinagiStatus = statuses.hikarinagi,
                             bangumiStatus = statuses.bangumi,
                             bangumiAuthStale = bangumiAuthStale,
                             vndbStatus = statuses.vndb,
                             nextmoeStatus = statuses.nextmoe,
                             nextmoeAuthStale = nextmoeAuthStale,
-                            onHikarinagiAuthorizeClick = {
-                                launchOAuthFlow(HikarinagiAuthError.LAUNCH_FAILED.authErrorMessage(ctx)) { host ->
-                                    HikarinagiAuthService.startAuthorization(
-                                        host,
-                                        Intent(host, HikarinagiOAuthCallbackActivity::class.java),
-                                    )?.authErrorMessage(ctx)
-                                }
-                            },
-                            onHikarinagiClearClick = { clearAuthOnIo { HikarinagiAuthStore.clear(ctx) } },
                             onBangumiAuthorizeClick = {
                                 launchOAuthFlow(BangumiAuthError.LAUNCH_FAILED.authErrorMessage(ctx)) { host ->
                                     BangumiAuthService.startAuthorization(
@@ -514,7 +486,6 @@ internal fun CoverScraperSettingsScreen() {
 
 /** 收敛四来源授权态快照，供 IO 线程一次性加载。 */
 private data class CoverAuthStatuses(
-    val hikarinagi: HikarinagiAuthStatus,
     val bangumi: BangumiAuthStatus,
     val vndb: VndbAuthStatus,
     val nextmoe: NextMoeAuthStatus,
@@ -522,14 +493,11 @@ private data class CoverAuthStatuses(
 
 /** 收敛各来源授权状态与行级动作回调的参数对象（BK-15B 重构）。 */
 private data class CoverSourceRowState(
-    val hikarinagiStatus: HikarinagiAuthStatus,
     val bangumiStatus: BangumiAuthStatus,
     val bangumiAuthStale: Boolean,
     val vndbStatus: VndbAuthStatus,
     val nextmoeStatus: NextMoeAuthStatus,
     val nextmoeAuthStale: Boolean,
-    val onHikarinagiAuthorizeClick: () -> Unit,
-    val onHikarinagiClearClick: () -> Unit,
     val onBangumiAuthorizeClick: () -> Unit,
     val onBangumiClearClick: () -> Unit,
     val onBangumiTokenClick: () -> Unit,
@@ -580,11 +548,6 @@ private fun CoverSourceRow(
             val baseTitle = coverSourceTitle(source)
             // 来源行标题统一走单一拼装（含 VNDB 占位用户名排除），不再各写一份
             val title = when (source) {
-                AppSettingsStore.COVER_SOURCE_HIKARINAGI -> authorizedSourceTitle(
-                    baseTitle,
-                    rowState.hikarinagiStatus.authorized,
-                    rowState.hikarinagiStatus.username,
-                )
                 AppSettingsStore.COVER_SOURCE_VNDB -> authorizedSourceTitle(
                     baseTitle,
                     rowState.vndbStatus.authorized &&
@@ -630,32 +593,6 @@ private fun CoverSourceRow(
                     onClick = onMoveDown,
                 )
                 when (source) {
-                    AppSettingsStore.COVER_SOURCE_HIKARINAGI -> {
-                        val actions = oauthRowActions(
-                            authorized = rowState.hikarinagiStatus.authorized,
-                            needsReauth = rowState.hikarinagiStatus.needsReauth,
-                        )
-                        ExpandHorizontallyVisibility(
-                            visible = actions.showAuthorize,
-                            label = "hikarinagiAuthorizeAction",
-                        ) {
-                            NoRippleTextButton(
-                                text = stringResource(R.string.cover_authorize),
-                                enabled = actions.showAuthorize,
-                                onClick = rowState.onHikarinagiAuthorizeClick,
-                            )
-                        }
-                        ExpandHorizontallyVisibility(
-                            visible = actions.showClear,
-                            label = "hikarinagiClearAction",
-                        ) {
-                            NoRippleTextButton(
-                                text = stringResource(R.string.cover_logout),
-                                enabled = actions.showClear,
-                                onClick = rowState.onHikarinagiClearClick,
-                            )
-                        }
-                    }
                     AppSettingsStore.COVER_SOURCE_BANGUMI -> {
                         val actions = oauthRowActions(
                             authorized = rowState.bangumiStatus.authorized,
@@ -744,7 +681,7 @@ private fun CoverSourceRow(
 
 /**
  * 来源行标题统一拼装：已授权且用户名非空（去除首尾空白）时「来源 (用户名)」，否则原标题。
- * 四来源（Hikarinagi / VNDB / Bangumi / 未萌NextMoe）共用此唯一实现；调用方在 [authorizedSourceTitle] 之上
+ * 三来源（VNDB / Bangumi / 未萌NextMoe）共用此唯一实现；调用方在 [authorizedSourceTitle] 之上
  * 自行附加来源特有条件（如 VNDB 占位用户名排除）。
  */
 private fun authorizedSourceTitle(baseTitle: String, authorized: Boolean, username: String?): String {
@@ -760,7 +697,7 @@ internal fun bangumiSourceTitle(
 
 /** VNDB 授权条目点击行为（纯决策，JVM 可测）。 */
 internal enum class VndbAuthRowAction {
-    /** 已授权且未失效：直接登出（与 Bangumi / Hikarinagi 的行级登出行为对齐）。 */
+    /** 已授权且未失效：直接登出（与 Bangumi 的行级登出行为对齐）。 */
     LOG_OUT,
 
     /** 未授权或授权已失效：打开令牌粘贴弹窗（重新授权）。 */
@@ -771,7 +708,7 @@ internal enum class VndbAuthRowAction {
 internal fun vndbAuthRowAction(authorized: Boolean, needsReauth: Boolean): VndbAuthRowAction =
     if (authorized && !needsReauth) VndbAuthRowAction.LOG_OUT else VndbAuthRowAction.SHOW_TOKEN_DIALOG
 
-/** 双按钮 OAuth 来源（Hikarinagi / 未萌 NextMoe）行级动作显隐（纯决策，JVM 可测）。 */
+/** 双按钮 OAuth 来源（未萌 NextMoe）行级动作显隐（纯决策，JVM 可测）。 */
 internal data class OAuthRowActions(
     val showAuthorize: Boolean,
     val showClear: Boolean,
@@ -800,7 +737,6 @@ private fun sourceSummary(
 ): String {
     val res = coverSourceSummaryRes(
         source = source,
-        hikarinagiStatus = rowState.hikarinagiStatus,
         bangumiStatus = rowState.bangumiStatus,
         bangumiAuthStale = rowState.bangumiAuthStale,
         vndbStatus = rowState.vndbStatus,
@@ -813,13 +749,6 @@ private fun sourceSummary(
 /** 封面来源摘要文案资源映射（纯函数，JVM 可测）。 */
 internal fun coverSourceSummaryRes(
     source: String,
-    hikarinagiStatus: HikarinagiAuthStatus = HikarinagiAuthStatus(
-        authorized = false,
-        needsReauth = false,
-        permissionDenied = false,
-        expiresAtMillis = 0L,
-        lastError = "",
-    ),
     bangumiStatus: BangumiAuthStatus = BangumiAuthStatus(
         authorized = false,
         needsReauth = false,
@@ -843,15 +772,6 @@ internal fun coverSourceSummaryRes(
     ),
     nextmoeAuthStale: Boolean = false,
 ): Int = when (source) {
-    AppSettingsStore.COVER_SOURCE_HIKARINAGI -> when {
-        hikarinagiStatus.needsReauth -> when {
-            hikarinagiStatus.isSecureStorageError -> R.string.cover_hikarinagi_secure_storage_summary
-            else -> R.string.cover_hikarinagi_reauth_summary
-        }
-        hikarinagiStatus.permissionDenied -> R.string.play_error_hikarinagi_token_permission
-        hikarinagiStatus.authorized -> R.string.cover_hikarinagi_authorized_summary
-        else -> R.string.cover_hikarinagi_guest_summary
-    }
     AppSettingsStore.COVER_SOURCE_BANGUMI -> when {
         bangumiStatus.needsReauth -> if (bangumiStatus.isSecureStorageError) {
             R.string.cover_bangumi_secure_storage_summary
@@ -859,7 +779,7 @@ internal fun coverSourceSummaryRes(
             R.string.cover_bangumi_reauth_summary
         }
         // 读路径 403 权限缺失（独立 permission_error 位，不参与刷新短路）：与
-        // Hikarinagi/NextMoe 摘要同构，借用 play_error_* 词表（BK-37）
+        // NextMoe 摘要同构，借用 play_error_* 词表（BK-37）
         bangumiStatus.permissionDenied -> R.string.play_error_bangumi_token_permission
         bangumiStatus.authorized -> {
             if (bangumiStatus.isPersonalToken) {

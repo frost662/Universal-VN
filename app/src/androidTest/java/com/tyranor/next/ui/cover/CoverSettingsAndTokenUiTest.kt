@@ -12,7 +12,6 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.tyranor.next.R
 import com.tyranor.next.core.auth.BangumiAuthStore
-import com.tyranor.next.core.auth.HikarinagiAuthStore
 import com.tyranor.next.core.auth.NextMoeAuthStore
 import com.tyranor.next.core.auth.SecureAuthStore
 import com.tyranor.next.core.auth.VndbAuthStore
@@ -63,13 +62,11 @@ class CoverSettingsAndTokenUiTest {
                 AppSettingsStore.COVER_SOURCE_BANGUMI,
                 AppSettingsStore.COVER_SOURCE_VNDB,
                 AppSettingsStore.COVER_SOURCE_STEAM,
-                AppSettingsStore.COVER_SOURCE_HIKARINAGI,
                 AppSettingsStore.COVER_SOURCE_NEXTMOE,
             ),
         )
         BangumiAuthStore.clear(context)
         VndbAuthStore.clear(context)
-        HikarinagiAuthStore.clear(context)
         NextMoeAuthStore.clear(context)
     }
 
@@ -85,7 +82,6 @@ class CoverSettingsAndTokenUiTest {
             }
             runCatching { BangumiAuthStore.clear(context) }
             runCatching { VndbAuthStore.clear(context) }
-            runCatching { HikarinagiAuthStore.clear(context) }
             runCatching { NextMoeAuthStore.clear(context) }
         } finally {
             SecureAuthStore.testCipherDelegate = null

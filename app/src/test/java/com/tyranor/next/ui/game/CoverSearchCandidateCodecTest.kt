@@ -40,7 +40,6 @@ class CoverSearchCandidateCodecTest {
             .put("downloadUrl", JSONObject.NULL)
             .put("vndbId", JSONObject.NULL)
             .put("bangumiId", "null")
-            .put("hikarinagiId", JSONObject.NULL)
             .put("nextmoeId", "207379")
             .put("metadataTitle", JSONObject.NULL)
             .toString()
@@ -56,7 +55,6 @@ class CoverSearchCandidateCodecTest {
         assertNull(decoded.downloadUrl)
         assertNull(decoded.vndbId)
         assertNull(decoded.bangumiId)
-        assertNull(decoded.hikarinagiId)
         assertEquals("207379", decoded.nextmoeId)
         assertNull(decoded.metadataTitle)
     }
@@ -74,7 +72,6 @@ class CoverSearchCandidateCodecTest {
             downloadUrl = "https://img.example/full.webp",
             vndbId = "v562",
             bangumiId = "22459",
-            hikarinagiId = "hkn-562",
             nextmoeId = "207379",
             metadataTitle = "樱之诗",
         )

@@ -8,10 +8,6 @@ import com.tyranor.next.core.auth.BangumiAccessTokenResult
 import com.tyranor.next.core.auth.BangumiAuthError
 import com.tyranor.next.core.auth.BangumiAuthStore
 import com.tyranor.next.core.auth.BangumiAuthService
-import com.tyranor.next.core.auth.HikarinagiAccessTokenResult
-import com.tyranor.next.core.auth.HikarinagiAuthError
-import com.tyranor.next.core.auth.HikarinagiAuthService
-import com.tyranor.next.core.auth.HikarinagiAuthStore
 import com.tyranor.next.core.auth.NextMoeAccessTokenResult
 import com.tyranor.next.core.auth.NextMoeAuthError
 import com.tyranor.next.core.auth.NextMoeAuthService
@@ -55,17 +51,6 @@ object VndbLabels {
     const val DROPPED = 4
 
     val ALL = listOf(PLAYING, FINISHED, STALLED, DROPPED)
-}
-
-/** Hikarinagi Galgame 状态枚举（UpsertGalgameRateDto.status：想玩/通关/在玩/搁置/弃坑）。 */
-object HikarinagiStatuses {
-    const val PLAN = "PLAN"
-    const val COMPLETED = "COMPLETED"
-    const val GOING = "GOING"
-    const val ON_HOLD = "ON_HOLD"
-    const val DROPPED = "DROPPED"
-
-    val ALL = listOf(PLAN, COMPLETED, GOING, ON_HOLD, DROPPED)
 }
 
 /** 未萌 NextMoe 游玩状态封闭词表（`PUT /v2/me/work-states/{work_id}`：想玩/在玩/通关/搁置/弃坑）。 */
@@ -208,30 +193,6 @@ internal fun bangumiTokenRefreshFailureToError(
     if (needsReauth || configMissing) PlayStatusError.BANGUMI_TOKEN_EXPIRED else PlayStatusError.BANGUMI_NETWORK
 
 /**
- * 同 [bangumiTokenRefreshFailureToError] 的 Hikarinagi 侧分档（消费
- * `HikarinagiAccessTokenResult.RefreshFailed`/`ConfigMissing`，语义与 Bangumi 侧一致）。
- */
-internal fun hikarinagiTokenRefreshFailureToError(
-    needsReauth: Boolean,
-    configMissing: Boolean = false,
-): PlayStatusError =
-    if (needsReauth || configMissing) PlayStatusError.HIKARINAGI_TOKEN_EXPIRED else PlayStatusError.HIKARINAGI_NETWORK
-
-/** 纯映射（JVM 可测）：Hikarinagi 状态合法性。 */
-internal fun isHikarinagiStatus(status: String?): Boolean = status in HikarinagiStatuses.ALL
-
-/**
- * 纯映射（JVM 可测）：Hikarinagi 非 2xx 且非 401/403 HTTP 状态码 → 类型化错误分档（BK-39）。
- * 实测写接口对不存在条目返回 HTTP 404（`err=GALGAME_NOT_FOUND`），归为条目不存在提示重绑，
- * 避免与网络/服务故障混同；其余非 2xx 回退网络档。
- */
-internal fun hikarinagiNonSuccessToError(status: Int, hasJsonBody: Boolean = true): PlayStatusError = when (status) {
-    // 非 JSON 404（CDN/反代 HTML 页）归为网络故障，不得误报条目不存在
-    404 -> if (hasJsonBody) PlayStatusError.HIKARINAGI_SUBJECT_NOT_FOUND else PlayStatusError.HIKARINAGI_NETWORK
-    else -> PlayStatusError.HIKARINAGI_NETWORK
-}
-
-/**
  * 同 [bangumiTokenRefreshFailureToError] 的未萌 NextMoe 侧分档（消费
  * `NextMoeAccessTokenResult.RefreshFailed`/`ConfigMissing`，语义与 Bangumi/Hikarinagi 侧一致）。
  */
@@ -285,27 +246,6 @@ internal fun buildNextMoePutWorkStateBody(state: String, preservedCompletion: St
 }
 
 /**
- * 纯映射（JVM 可测）：Hikarinagi `GET /v3/user/me/rates/galgames/{id}` 2xx 响应体 → 状态。
- * 实测未评分条目返回 HTTP 200 且 `{"success":true,"data":null}`（而非 404）；
- * `success=true` 且 `data` 缺失或为 null 归一为未标记（`exists=false, status=null`），
- * 仅当 `success=false` 或非 null `data` 非对象/响应非 JSON 时按网络档抛出。
- */
-internal fun parseHikarinagiRateStatus(json: JSONObject?): PlayStatusService.HikarinagiStatus {
-    val payload = json
-        ?: throw PlayStatusException(PlayStatusError.HIKARINAGI_NETWORK, "rate read non-json body")
-    if (!payload.optBoolean("success", false)) {
-        throw PlayStatusException(PlayStatusError.HIKARINAGI_NETWORK, "rate read success=false")
-    }
-    if (!payload.has("data") || payload.isNull("data")) {
-        return PlayStatusService.HikarinagiStatus(exists = false, status = null)
-    }
-    val data = payload.optJSONObject("data")
-        ?: throw PlayStatusException(PlayStatusError.HIKARINAGI_NETWORK, "rate read invalid data")
-    val status = data.optNonBlankString("status")
-    return PlayStatusService.HikarinagiStatus(exists = true, status = status)
-}
-
-/**
  * 纯映射（JVM 可测）：绑定单来源的行内变换（BK-44 删除同 id 早退后统一走
  * [PlayStatusService.bindCoverTransform] 管道的纯函数面）。
  * 写入绑定 id，并在携带有效新标题时刷新 metadataTitle（与解绑保守保留路线 BK-42B 自洽：
@@ -323,7 +263,6 @@ internal fun bindSubjectTransform(
     return when (source) {
         AppSettingsStore.COVER_SOURCE_VNDB -> current.copy(vndbId = id, metadataTitle = effectiveTitle)
         AppSettingsStore.COVER_SOURCE_BANGUMI -> current.copy(bangumiId = id, metadataTitle = effectiveTitle)
-        AppSettingsStore.COVER_SOURCE_HIKARINAGI -> current.copy(hikarinagiId = id, metadataTitle = effectiveTitle)
         AppSettingsStore.COVER_SOURCE_NEXTMOE -> current.copy(nextmoeId = id, metadataTitle = effectiveTitle)
         else -> null
     }
@@ -337,7 +276,6 @@ internal fun bindSubjectTransform(
 internal fun unbindSubjectTransform(source: String, current: ScanGame): ScanGame? = when (source) {
     AppSettingsStore.COVER_SOURCE_VNDB -> current.copy(vndbId = null)
     AppSettingsStore.COVER_SOURCE_BANGUMI -> current.copy(bangumiId = null)
-    AppSettingsStore.COVER_SOURCE_HIKARINAGI -> current.copy(hikarinagiId = null)
     AppSettingsStore.COVER_SOURCE_NEXTMOE -> current.copy(nextmoeId = null)
     else -> null
 }
@@ -353,7 +291,6 @@ object PlayStatusService {
     // 失败排障埋点 tag（adb logcat -s PlayStatus，记录 HTTP 状态码与端点，不含令牌）
     // 引用 PlayStatusErrors.PLAY_STATUS_LOG_TAG 单一事实源（BK-76），不再私有复制
 
-    private const val HIKARINAGI_RATE_GALGAME_BASE = "https://api.hikarinagi.org/v3/user/me/rates/galgames/"
     private const val NEXTMOE_WORK_STATE_BASE = "https://api.nextmoe.dev/v2/me/work-states/"
     private const val BANGUMI_COLLECTION_BASE = "https://api.bgm.tv/v0/users/-/collections/"
     // 读回基址：GET /v0/users/{username}/collections/{subject_id} 的 username 参数不接受
@@ -367,7 +304,6 @@ object PlayStatusService {
     private val BINDABLE_SOURCES = setOf(
         AppSettingsStore.COVER_SOURCE_VNDB,
         AppSettingsStore.COVER_SOURCE_BANGUMI,
-        AppSettingsStore.COVER_SOURCE_HIKARINAGI,
         AppSettingsStore.COVER_SOURCE_NEXTMOE,
     )
 
@@ -377,20 +313,11 @@ object PlayStatusService {
         data object RefreshFailed : OAuthTokenAttempt
     }
 
-    /** Hikarinagi Open API 每应用每分钟 60 次限流：状态读写串行温和节流。 */
-    private val hikarinagiThrottle = RequestThrottle(1100L)
-
     /** NextMoe 用户令牌限流 100 次/分钟（600ms/次）：取 700ms 间隔留少量余量。 */
     private val nextMoeThrottle = RequestThrottle(700L)
 
     /** Bangumi 无公开硬限流，但状态读写比搜索低频得多：独立串行节流保持温和。 */
     private val bangumiThrottle = RequestThrottle(1100L)
-
-    data class HikarinagiStatus(
-        /** false 表示远端尚未记录该条目（GET 返回 200 且 data 为 null）。 */
-        val exists: Boolean,
-        val status: String?,
-    )
 
     data class NextMoeStatus(
         /** false 表示远端尚未记录该条目（GET 404 NOT_FOUND）。 */
@@ -472,35 +399,6 @@ object PlayStatusService {
     }
 
     // ---------- 读取 ----------
-
-    fun readHikarinagiStatus(context: Context, galgameId: String): HikarinagiStatus {
-        return AppDiagnostics.observeFailure(AppDiagnosticOperation.PLAY_STATUS, "READ", ::diagnosticFailureCode) {
-            val id = galgameId.trim()
-            require(id.isNotEmpty()) { "invalid hikarinagi galgame id" }
-            val (json, token) = hikarinagiRequestWithToken(
-                context,
-                "$HIKARINAGI_RATE_GALGAME_BASE${id.urlEncodePathSegment()}",
-                method = "GET",
-                recordAuthError = true,
-            )
-            finishHikarinagiStatusRead(context, token, json)
-        }
-    }
-
-    /**
-     * 解析 Hikarinagi 状态读回响应，并仅在已存 access token 仍匹配本次请求令牌时
-     * 清理错误标记，防止并发重新登录或登出后的跨号误清。
-     */
-    internal fun finishHikarinagiStatusRead(
-        context: Context,
-        token: String,
-        json: JSONObject,
-    ): HikarinagiStatus {
-        val parsed = parseHikarinagiRateStatus(json)
-        HikarinagiAuthStore.clearLastErrorIfAccessTokenMatches(context, token)
-        HikarinagiAuthStore.clearPermissionErrorIfAccessTokenMatches(context, token)
-        return parsed
-    }
 
     fun readNextMoeStatus(context: Context, workId: String): NextMoeStatus {
         return AppDiagnostics.observeFailure(AppDiagnosticOperation.PLAY_STATUS, "READ", ::diagnosticFailureCode) {
@@ -662,7 +560,6 @@ object PlayStatusService {
         return when (val code = known.error) {
             PlayStatusError.AUTH_SESSION_CHANGED,
             PlayStatusError.BANGUMI_AUTH_MISSING,
-            PlayStatusError.HIKARINAGI_AUTH_MISSING,
             PlayStatusError.NEXTMOE_AUTH_MISSING,
             PlayStatusError.VNDB_AUTH_MISSING -> null
             else -> code.name
@@ -670,35 +567,6 @@ object PlayStatusService {
     }
 
     // ---------- 写入 ----------
-
-    /**
-     * Hikarinagi：PUT /v3/user/me/rates/galgames/{id}，body 全可选、只传 status。写失败不回写授权态。
-     * 成功侧（2xx）不同步清 lastError（BK-23）：写后开抽屉/回读会经读路径「成功即清」补清
-     * （[readHikarinagiStatus]），写路径保持与「写失败不回写授权态」同侧的单侧约束，不触碰授权态。
-     */
-    fun writeHikarinagiStatus(
-        context: Context,
-        galgameId: String,
-        status: String,
-        expectedSessionEpoch: Long? = null,
-    ) {
-        AppDiagnostics.observeFailure(AppDiagnosticOperation.PLAY_STATUS, "WRITE", ::diagnosticFailureCode) {
-            require(isHikarinagiStatus(status)) { "invalid hikarinagi status: $status" }
-            val id = galgameId.trim()
-            require(id.isNotEmpty()) { "invalid hikarinagi galgame id" }
-            val json = hikarinagiRequest(
-                context,
-                "$HIKARINAGI_RATE_GALGAME_BASE${id.urlEncodePathSegment()}",
-                method = "PUT",
-                body = JSONObject().put("status", status).toString(),
-                recordAuthError = false,
-                expectedSessionEpoch = expectedSessionEpoch,
-            )
-            if (!json.optBoolean("success", false)) {
-                throw PlayStatusException(PlayStatusError.HIKARINAGI_NETWORK, "rate write invalid response")
-            }
-        }
-    }
 
     /**
      * 未萌 NextMoe：PUT /v2/me/work-states/{work_id}。天然幂等；写失败不回写授权态。
@@ -1076,91 +944,6 @@ object PlayStatusService {
             throw PlayStatusException(PlayStatusError.BANGUMI_NETWORK, "non-json body")
         }
         return result.json to activeToken
-    }
-
-    /**
-     * 带鉴权的 Hikarinagi 请求：401/403 区分失效与缺权限（写入路径不修改授权态）——
-     * 读取路径 401 置位令牌失效（needsReauth）、403 置位独立权限缺失位（二者不共用一个
-     * 状态位，否则 403 会与刷新短路交互、锁死令牌过期的自动刷新自愈路径）；
-     * 2xx 非 JSON 响应不得被误判为成功或未标记。
-     */
-    private fun hikarinagiRequest(
-        context: Context,
-        url: String,
-        method: String,
-        body: String? = null,
-        recordAuthError: Boolean = true,
-        expectedSessionEpoch: Long? = null,
-    ): JSONObject = hikarinagiRequestWithToken(
-        context = context,
-        url = url,
-        method = method,
-        body = body,
-        recordAuthError = recordAuthError,
-        expectedSessionEpoch = expectedSessionEpoch,
-    ).first
-
-    private fun hikarinagiRequestWithToken(
-        context: Context,
-        url: String,
-        method: String,
-        body: String? = null,
-        recordAuthError: Boolean = true,
-        expectedSessionEpoch: Long? = null,
-    ): Pair<JSONObject, String> {
-        val activeToken = resolveOAuthRequestToken(
-            expectedSessionEpoch = expectedSessionEpoch,
-            currentSessionEpoch = { HikarinagiAuthStore.sessionEpoch.value },
-            isAuthorized = { HikarinagiAuthStore.getStatus(context).authorized },
-            authMissingError = PlayStatusError.HIKARINAGI_AUTH_MISSING,
-            acquireToken = {
-                when (val tokenResult = HikarinagiAuthService.getValidAccessTokenResult(context)) {
-                    is HikarinagiAccessTokenResult.Success -> OAuthTokenAttempt.Success(tokenResult.accessToken)
-                    is HikarinagiAccessTokenResult.ConfigMissing -> OAuthTokenAttempt.ConfigMissing
-                    is HikarinagiAccessTokenResult.RefreshFailed -> OAuthTokenAttempt.RefreshFailed
-                }
-            },
-            isNeedsReauth = { HikarinagiAuthStore.isNeedsReauth(context) },
-            mapRefreshFailure = { needsReauth, configMissing ->
-                hikarinagiTokenRefreshFailureToError(needsReauth = needsReauth, configMissing = configMissing)
-            },
-            throttle = hikarinagiThrottle,
-            readTokenIfSessionMatches = { epoch -> HikarinagiAuthStore.readAccessTokenIfSessionMatches(context, epoch) },
-        )
-        val result = httpJsonResult(
-            url,
-            method = method,
-            body = body,
-            headers = mapOf("Authorization" to "Bearer $activeToken"),
-        )
-        logInfo("hikarinagi $method ${url.substringAfter("/v3")} -> http ${result.status}")
-        if (result.status == 401) {
-            logWarn("hikarinagi token rejected: http 401")
-            if (recordAuthError) {
-                HikarinagiAuthStore.markNeedsReauthIfAccessTokenMatches(context, activeToken, HikarinagiAuthError.EXPIRED.name)
-            }
-            throw PlayStatusException(PlayStatusError.HIKARINAGI_TOKEN_EXPIRED)
-        }
-        if (result.status == 403) {
-            logWarn("hikarinagi forbidden: http 403")
-            if (recordAuthError) {
-                // 权限缺失与令牌失效分位：403 = 令牌有效但权限不足，写入独立
-                // permission_error 位，不写 needsReauth/last_error —— 否则会与刷新短路
-                // （HikarinagiAuthService.refreshAccessToken）交互，把 access token 过期后的
-                // 自动刷新自愈路径永久锁死。令牌失效（401）仍走 markNeedsReauth(EXPIRED)。
-                HikarinagiAuthStore.markPermissionDeniedIfAccessTokenMatches(context, activeToken, HikarinagiAuthError.PERMISSION.name)
-            }
-            throw PlayStatusException(PlayStatusError.HIKARINAGI_TOKEN_PERMISSION)
-        }
-        if (result.status !in 200..299) {
-            throw PlayStatusException(
-                hikarinagiNonSuccessToError(result.status, hasJsonBody = result.json != null),
-                "status=${result.status}",
-            )
-        }
-        val json = result.json
-            ?: throw PlayStatusException(PlayStatusError.HIKARINAGI_NETWORK, "non-json body")
-        return json to activeToken
     }
 
     private fun nextMoeRequestWithToken(

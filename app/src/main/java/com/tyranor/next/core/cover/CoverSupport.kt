@@ -381,7 +381,6 @@ internal fun encodeCoverSearchCandidate(candidate: CoverSearchCandidate): String
         .put("downloadUrl", candidate.downloadUrl)
         .put("vndbId", candidate.vndbId)
         .put("bangumiId", candidate.bangumiId)
-        .put("hikarinagiId", candidate.hikarinagiId)
         .put("nextmoeId", candidate.nextmoeId)
         .put("metadataTitle", candidate.metadataTitle)
         .put("names", JSONObject(candidate.names.mapKeys { it.key.code }))
@@ -404,7 +403,6 @@ internal fun decodeCoverSearchCandidate(encoded: String): CoverSearchCandidate? 
         downloadUrl = json.optNonBlankString("downloadUrl"),
         vndbId = json.optNonBlankString("vndbId"),
         bangumiId = json.optNonBlankString("bangumiId"),
-        hikarinagiId = json.optNonBlankString("hikarinagiId"),
         nextmoeId = json.optNonBlankString("nextmoeId"),
         metadataTitle = json.optNonBlankString("metadataTitle"),
         names = buildMap {

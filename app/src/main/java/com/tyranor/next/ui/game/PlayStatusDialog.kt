@@ -49,20 +49,17 @@ import com.tyranor.next.core.i18n.AppLocaleController
 import com.tyranor.next.core.game.model.ScanGame
 import com.tyranor.next.core.settings.AppSettingsStore
 import com.tyranor.next.core.auth.BangumiAuthStore
-import com.tyranor.next.core.auth.HikarinagiAuthStore
 import com.tyranor.next.core.auth.NextMoeAuthStore
 import com.tyranor.next.core.auth.VndbAuthStore
 import com.tyranor.next.core.auth.VndbPermissionTier
 import com.tyranor.next.core.auth.evaluateVndbPermissionTier
 import com.tyranor.next.core.status.BangumiCollectTypes
-import com.tyranor.next.core.status.HikarinagiStatuses
 import com.tyranor.next.core.status.NextMoeWorkStates
 import com.tyranor.next.core.status.PLAY_STATUS_LOG_TAG
 import com.tyranor.next.core.status.PlayStatusError
 import com.tyranor.next.core.status.PlayStatusException
 import com.tyranor.next.core.status.PlayStatusService
 import com.tyranor.next.core.status.VndbLabels
-import com.tyranor.next.core.status.isHikarinagiStatus
 import com.tyranor.next.core.status.isNextMoeWorkState
 import com.tyranor.next.core.status.vndbLabelsToUnset
 import com.tyranor.next.ui.common.AppAlertDialog
@@ -103,14 +100,6 @@ private val vndbStatusOptions = listOf(
     PlayStatusOption(VndbLabels.DROPPED.toString(), R.string.play_status_vndb_dropped),
 )
 
-private val hikarinagiStatusOptions = listOf(
-    PlayStatusOption(HikarinagiStatuses.PLAN, R.string.play_status_hikarinagi_plan),
-    PlayStatusOption(HikarinagiStatuses.COMPLETED, R.string.play_status_hikarinagi_completed),
-    PlayStatusOption(HikarinagiStatuses.GOING, R.string.play_status_hikarinagi_going),
-    PlayStatusOption(HikarinagiStatuses.ON_HOLD, R.string.play_status_hikarinagi_on_hold),
-    PlayStatusOption(HikarinagiStatuses.DROPPED, R.string.play_status_hikarinagi_dropped),
-)
-
 private val nextmoeStatusOptions = listOf(
     PlayStatusOption(NextMoeWorkStates.WISH, R.string.play_status_nextmoe_wish),
     PlayStatusOption(NextMoeWorkStates.DONE, R.string.play_status_nextmoe_done),
@@ -126,7 +115,6 @@ private fun statusOptionText(context: Context, options: List<PlayStatusOption>, 
 internal fun boundIdForSource(game: ScanGame, source: String): String? = when (source) {
     AppSettingsStore.COVER_SOURCE_BANGUMI -> game.bangumiId
     AppSettingsStore.COVER_SOURCE_VNDB -> game.vndbId
-    AppSettingsStore.COVER_SOURCE_HIKARINAGI -> game.hikarinagiId
     AppSettingsStore.COVER_SOURCE_NEXTMOE -> game.nextmoeId
     else -> null
 }?.takeIf { it.isNotBlank() }
@@ -161,14 +149,11 @@ internal object PlayStatusSummaryCache {
         val uri: String,
         val bangumiId: String?,
         val vndbId: String?,
-        val hikarinagiId: String?,
         val bangumiReady: Boolean,
         val vndbReady: Boolean,
-        val hikarinagiReady: Boolean,
         val localeTag: String,
         val bangumiAuthEpoch: Long = 0L,
         val vndbAuthEpoch: Long = 0L,
-        val hikarinagiAuthEpoch: Long = 0L,
         val nextmoeId: String? = null,
         val nextmoeReady: Boolean = false,
         val nextmoeAuthEpoch: Long = 0L,
@@ -182,14 +167,11 @@ internal object PlayStatusSummaryCache {
         uri: String,
         bangumiId: String?,
         vndbId: String?,
-        hikarinagiId: String?,
         bangumiReady: Boolean,
         vndbReady: Boolean,
-        hikarinagiReady: Boolean,
         localeTag: String,
         bangumiAuthEpoch: Long = 0L,
         vndbAuthEpoch: Long = 0L,
-        hikarinagiAuthEpoch: Long = 0L,
         nextmoeId: String? = null,
         nextmoeReady: Boolean = false,
         nextmoeAuthEpoch: Long = 0L,
@@ -197,14 +179,11 @@ internal object PlayStatusSummaryCache {
         uri = uri,
         bangumiId = bangumiId,
         vndbId = vndbId,
-        hikarinagiId = hikarinagiId,
         bangumiReady = bangumiReady,
         vndbReady = vndbReady,
-        hikarinagiReady = hikarinagiReady,
         localeTag = localeTag,
         bangumiAuthEpoch = bangumiAuthEpoch,
         vndbAuthEpoch = vndbAuthEpoch,
-        hikarinagiAuthEpoch = hikarinagiAuthEpoch,
         nextmoeId = nextmoeId,
         nextmoeReady = nextmoeReady,
         nextmoeAuthEpoch = nextmoeAuthEpoch,
@@ -346,8 +325,8 @@ private fun <T> rememberPlayStatusSourceRead(
 }
 
 /**
- * 游玩状态同步弹窗（游戏操作抽屉「游玩状态」条目）：Bangumi 收藏、VNDB ulist、Hikarinagi 评分与
- * 未萌 NextMoe 作品状态四区，各自独立绑定/回读/写入；所有写入都是用户显式操作，且会出现在站点公开主页。
+ * 游玩状态同步弹窗（游戏操作抽屉「游玩状态」条目）：Bangumi 收藏、VNDB ulist 与
+ * 未萌 NextMoe 作品状态三区，各自独立绑定/回读/写入；所有写入都是用户显式操作，且会出现在站点公开主页。
  *
  * 域归位注记（BK-64）：游玩状态域的文件分居 ui/game（本弹窗与 [PlayStatusSummaryCache]）与
  * ui/cover（`PlayStatusMessages.kt` 错误文案映射）两包为既有归位——文案映射最早随封面刮削域
@@ -366,7 +345,6 @@ internal fun PlayStatusDialog(
     val latestGame by rememberUpdatedState(game)
     val bangumiSessionEpoch by BangumiAuthStore.sessionEpoch.collectAsStateWithLifecycle()
     val vndbSessionEpoch by VndbAuthStore.sessionEpoch.collectAsStateWithLifecycle()
-    val hikarinagiSessionEpoch by HikarinagiAuthStore.sessionEpoch.collectAsStateWithLifecycle()
     val nextmoeSessionEpoch by NextMoeAuthStore.sessionEpoch.collectAsStateWithLifecycle()
     // null = 加载中；Result.failure = 回读失败（展示错误文案）
     // Bangumi 读回（GET /v0/users/{username}/collections/{id}）与三源共用同一回读容器：
@@ -377,9 +355,6 @@ internal fun PlayStatusDialog(
     }
     val vndbState = rememberPlayStatusSourceRead(context, game.uri, game.vndbId, vndbSessionEpoch) { id ->
         PlayStatusService.readVndbStatus(context, id)
-    }
-    val hikarinagiState = rememberPlayStatusSourceRead(context, game.uri, game.hikarinagiId, hikarinagiSessionEpoch) { id ->
-        PlayStatusService.readHikarinagiStatus(context, id)
     }
     val nextmoeState = rememberPlayStatusSourceRead(context, game.uri, game.nextmoeId, nextmoeSessionEpoch) { id ->
         PlayStatusService.readNextMoeStatus(context, id)
@@ -421,14 +396,12 @@ internal fun PlayStatusDialog(
         val sourceSessionEpoch = when (source) {
             AppSettingsStore.COVER_SOURCE_BANGUMI -> bangumiSessionEpoch
             AppSettingsStore.COVER_SOURCE_VNDB -> vndbSessionEpoch
-            AppSettingsStore.COVER_SOURCE_HIKARINAGI -> hikarinagiSessionEpoch
             AppSettingsStore.COVER_SOURCE_NEXTMOE -> nextmoeSessionEpoch
             else -> 0L
         }
         val sourceCredentialEpoch = when (source) {
             AppSettingsStore.COVER_SOURCE_BANGUMI -> BangumiAuthStore.credentialEpoch.value
             AppSettingsStore.COVER_SOURCE_VNDB -> VndbAuthStore.credentialEpoch.value
-            AppSettingsStore.COVER_SOURCE_HIKARINAGI -> HikarinagiAuthStore.credentialEpoch.value
             AppSettingsStore.COVER_SOURCE_NEXTMOE -> NextMoeAuthStore.credentialEpoch.value
             else -> 0L
         }
@@ -461,8 +434,6 @@ internal fun PlayStatusDialog(
                                 PlayStatusService.writeBangumiStatus(context, boundId, code.toInt(), sourceSessionEpoch)
                             AppSettingsStore.COVER_SOURCE_VNDB ->
                                 PlayStatusService.writeVndbStatus(context, boundId, code.toInt(), sourceSessionEpoch)
-                            AppSettingsStore.COVER_SOURCE_HIKARINAGI ->
-                                PlayStatusService.writeHikarinagiStatus(context, boundId, code, sourceSessionEpoch)
                             AppSettingsStore.COVER_SOURCE_NEXTMOE ->
                                 PlayStatusService.writeNextMoeStatus(
                                     context,
@@ -516,14 +487,6 @@ internal fun PlayStatusDialog(
                                     previous.filterNot { it in vndbLabelsToUnset(vndbCode) }.toSet() + vndbCode,
                                 ),
                             )
-                        }
-                        AppSettingsStore.COVER_SOURCE_HIKARINAGI -> {
-                            ++hikarinagiState.opEpoch
-                            hikarinagiState.result = Result.success(PlayStatusService.HikarinagiStatus(exists = true, status = code))
-                            if (decision.triggerHikarinagiReread) {
-                                // 写入期间发生了同账号令牌刷新：触发一次写后回读与服务端最终状态对齐
-                                ++hikarinagiState.refreshNonce
-                            }
                         }
                         AppSettingsStore.COVER_SOURCE_NEXTMOE -> {
                             ++nextmoeState.opEpoch
@@ -640,7 +603,6 @@ internal fun PlayStatusDialog(
                 game = game,
                 bangumiResult = bangumiState.result,
                 vndbResult = vndbState.result,
-                hikarinagiResult = hikarinagiState.result,
                 nextmoeResult = nextmoeState.result,
                 busy = writingSource != null,
                 onPickSource = { pickSource = it },
@@ -656,7 +618,6 @@ internal fun PlayStatusDialog(
             source = source,
             bangumiResult = bangumiState.result,
             vndbState = vndbState,
-            hikarinagiState = hikarinagiState,
             nextmoeState = nextmoeState,
             writing = writingSource == source,
             onDismiss = { pickSource = null },
@@ -694,7 +655,6 @@ private fun PlayStatusSourceList(
     game: ScanGame,
     bangumiResult: Result<PlayStatusService.BangumiStatus>?,
     vndbResult: Result<PlayStatusService.VndbStatus>?,
-    hikarinagiResult: Result<PlayStatusService.HikarinagiStatus>?,
     nextmoeResult: Result<PlayStatusService.NextMoeStatus>?,
     busy: Boolean,
     onPickSource: (String) -> Unit,
@@ -709,7 +669,6 @@ private fun PlayStatusSourceList(
         val rows = listOf(
             Triple(AppSettingsStore.COVER_SOURCE_BANGUMI, game.bangumiId, bangumiStatusLine(context, game.bangumiId, bangumiResult)),
             Triple(AppSettingsStore.COVER_SOURCE_VNDB, game.vndbId, vndbStatusLine(context, game.vndbId, vndbResult)),
-            Triple(AppSettingsStore.COVER_SOURCE_HIKARINAGI, game.hikarinagiId, hikarinagiStatusLine(context, game.hikarinagiId, hikarinagiResult)),
             Triple(AppSettingsStore.COVER_SOURCE_NEXTMOE, game.nextmoeId, nextmoeStatusLine(context, game.nextmoeId, nextmoeResult)),
         )
         rows.forEach { (source, boundId, statusLine) ->
@@ -736,7 +695,6 @@ private fun PlayStatusPickHost(
     source: String,
     bangumiResult: Result<PlayStatusService.BangumiStatus>?,
     vndbState: PlayStatusSourceHandle<PlayStatusService.VndbStatus>,
-    hikarinagiState: PlayStatusSourceHandle<PlayStatusService.HikarinagiStatus>,
     nextmoeState: PlayStatusSourceHandle<PlayStatusService.NextMoeStatus>,
     writing: Boolean,
     onDismiss: () -> Unit,
@@ -744,7 +702,6 @@ private fun PlayStatusPickHost(
     onUnbind: () -> Unit,
 ) {
     val vndbResult = vndbState.result
-    val hikarinagiResult = hikarinagiState.result
     val nextmoeResult = nextmoeState.result
     val nextmoeUnavailable = source == AppSettingsStore.COVER_SOURCE_NEXTMOE && nextmoeResult?.isSuccess != true
     val statusHint = when (source) {
@@ -752,34 +709,28 @@ private fun PlayStatusPickHost(
             if (nextmoeUnavailable) nextmoeStatusLine(context, game.nextmoeId, nextmoeResult) else null
         AppSettingsStore.COVER_SOURCE_VNDB ->
             if (vndbResult?.isFailure == true) vndbStatusLine(context, game.vndbId, vndbResult) else null
-        AppSettingsStore.COVER_SOURCE_HIKARINAGI ->
-            if (hikarinagiResult?.isFailure == true) hikarinagiStatusLine(context, game.hikarinagiId, hikarinagiResult) else null
         else -> null
     }
     val statusHintIsError = when (source) {
         AppSettingsStore.COVER_SOURCE_NEXTMOE -> nextmoeUnavailable && nextmoeResult?.isFailure == true
         AppSettingsStore.COVER_SOURCE_VNDB -> vndbResult?.isFailure == true
-        AppSettingsStore.COVER_SOURCE_HIKARINAGI -> hikarinagiResult?.isFailure == true
         else -> false
     }
     val onRetry: (() -> Unit)? = when {
         source == AppSettingsStore.COVER_SOURCE_NEXTMOE && statusHintIsError -> ({ nextmoeState.refreshNonce++ })
         source == AppSettingsStore.COVER_SOURCE_VNDB && statusHintIsError -> ({ vndbState.refreshNonce++ })
-        source == AppSettingsStore.COVER_SOURCE_HIKARINAGI && statusHintIsError -> ({ hikarinagiState.refreshNonce++ })
         else -> null
     }
     PlayStatusPickDialog(
         sourceTitle = coverSourceTitle(source),
         options = when (source) {
             AppSettingsStore.COVER_SOURCE_BANGUMI -> bangumiStatusOptions
-            AppSettingsStore.COVER_SOURCE_HIKARINAGI -> hikarinagiStatusOptions
             AppSettingsStore.COVER_SOURCE_NEXTMOE -> nextmoeStatusOptions
             else -> vndbStatusOptions
         },
         optionText = { labelRes -> stringResource(labelRes) },
         selected = when (source) {
             AppSettingsStore.COVER_SOURCE_BANGUMI -> bangumiResult?.getOrNull()?.type?.toString()
-            AppSettingsStore.COVER_SOURCE_HIKARINAGI -> hikarinagiResult?.getOrNull()?.status
             AppSettingsStore.COVER_SOURCE_NEXTMOE -> nextmoeResult?.getOrNull()?.state
             else -> vndbResult?.getOrNull()?.labelIds?.firstOrNull { it in VndbLabels.ALL }?.toString()
         },
@@ -860,26 +811,6 @@ internal fun vndbStatusLine(
     }
 }
 
-internal fun hikarinagiStatusLine(
-    context: Context,
-    boundId: String?,
-    result: Result<PlayStatusService.HikarinagiStatus>?,
-): String {
-    if (boundId.isNullOrBlank()) return ""
-    if (result == null) return AppLocaleController.wrap(context).getString(R.string.common_loading)
-    val rate = result.getOrNull()
-    return when {
-        rate == null -> (result.exceptionOrNull()?.playStatusError() ?: PlayStatusError.UNKNOWN)
-            .playStatusErrorMessage(context)
-        !rate.exists || rate.status.isNullOrBlank() ->
-            AppLocaleController.wrap(context).getString(R.string.game_play_status_hikarinagi_not_marked)
-        !isHikarinagiStatus(rate.status) ->
-            AppLocaleController.wrap(context).getString(R.string.game_play_status_unknown_state)
-        else -> statusOptionText(context, hikarinagiStatusOptions, rate.status)
-            ?: AppLocaleController.wrap(context).getString(R.string.game_play_status_unknown_state)
-    }
-}
-
 internal fun nextmoeStatusLine(
     context: Context,
     boundId: String?,
@@ -911,14 +842,13 @@ internal data class PlayStatusDrawerSummary(val line: String?, val cacheable: Bo
  * 已绑定但未授权的来源既不发起回读、也不产出文案行；Bangumi 经单条收藏 GET 读回远端
  * 收藏状态（与三源同构，404 归一未收藏）。须在 Dispatchers.IO 调用。
  * 来源名统一走本地化 [coverSourceTitle(context, …)]（同口径，LOGIC-5：缓存键含 localeTag，
- * 本地化安全；VNDB/Hikarinagi/Bangumi 无本地化键时与 ASCII 原名一致）。
+ * 本地化安全；VNDB/Bangumi 无本地化键时与 ASCII 原名一致）。
  */
 internal fun playStatusDrawerSummary(
     context: Context,
     game: ScanGame,
     bangumiAuthorized: Boolean,
     vndbAuthorized: Boolean,
-    hikarinagiAuthorized: Boolean,
     nextmoeAuthorized: Boolean = false,
 ): PlayStatusDrawerSummary {
     val parts = mutableListOf<String>()
@@ -928,13 +858,6 @@ internal fun playStatusDrawerSummary(
             val result = statusResult { PlayStatusService.readVndbStatus(context, id) }
             if (result.isFailure) cacheable = false
             parts.add(coverSourceTitle(context, AppSettingsStore.COVER_SOURCE_VNDB) + " · " + vndbStatusLine(context, id, result))
-        }
-    }
-    if (hikarinagiAuthorized) {
-        game.hikarinagiId?.takeIf { it.isNotBlank() }?.let { id ->
-            val result = statusResult { PlayStatusService.readHikarinagiStatus(context, id) }
-            if (result.isFailure) cacheable = false
-            parts.add(coverSourceTitle(context, AppSettingsStore.COVER_SOURCE_HIKARINAGI) + " · " + hikarinagiStatusLine(context, id, result))
         }
     }
     if (nextmoeAuthorized) {
@@ -1049,7 +972,7 @@ private sealed interface SubjectBindContentState {
 }
 
 /**
- * 条目绑定：关键词搜索 Bangumi / VNDB / Hikarinagi / 未萌 NextMoe 候选，点选即绑定（只写绑定 id，不动封面）。
+ * 条目绑定：关键词搜索 Bangumi / VNDB / 未萌 NextMoe 候选，点选即绑定（只写绑定 id，不动封面）。
  * 搜索与封面刮削共用候选映射，但不受封面来源启用开关约束。等待语义（BK-56 文档固化）：
  * 绑定进行中遮罩/返回/取消钮/候选点选一致禁用，搜索与绑定均为阻塞 IO、单请求最坏 ~35s
  * （HttpJson 超时），无中途取消途径，与状态选择弹窗/凭据弹窗同口径。
@@ -1256,12 +1179,10 @@ internal fun SubjectBindDialog(
  * 写操作回落到 UI 时的状态决策：
  * - [applyOptimisticResult]：目标绑定与登录会话代次（区别于后台刷新递增的 credentialEpoch）均仍一致时为 true；
  * - [triggerBangumiReread]：同登录会话期间 Bangumi 发生了令牌轮换时为 true，写后追加一次确认回读；
- * - [triggerHikarinagiReread]：同登录会话期间 Hikarinagi 发生了令牌轮换时为 true，写后追加一次确认回读；
  * - [triggerNextMoeReread]：同登录会话期间未萌 NextMoe 发生了令牌轮换时为 true，写后追加一次确认回读。
  */
 internal data class PlayStatusWriteDecision(
     val applyOptimisticResult: Boolean,
-    val triggerHikarinagiReread: Boolean,
     val triggerNextMoeReread: Boolean = false,
     val triggerBangumiReread: Boolean = false,
 )
@@ -1275,8 +1196,6 @@ internal fun evaluatePlayStatusWriteDecision(
     latestGame: ScanGame,
     liveBangumiSessionEpoch: Long = BangumiAuthStore.sessionEpoch.value,
     liveVndbSessionEpoch: Long = VndbAuthStore.sessionEpoch.value,
-    liveHikarinagiSessionEpoch: Long = HikarinagiAuthStore.sessionEpoch.value,
-    liveHikarinagiCredentialEpoch: Long = HikarinagiAuthStore.credentialEpoch.value,
     liveNextMoeSessionEpoch: Long = NextMoeAuthStore.sessionEpoch.value,
     liveNextMoeCredentialEpoch: Long = NextMoeAuthStore.credentialEpoch.value,
     liveBangumiCredentialEpoch: Long = BangumiAuthStore.credentialEpoch.value,
@@ -1286,8 +1205,6 @@ internal fun evaluatePlayStatusWriteDecision(
             latestGame.bangumiId == boundId && liveBangumiSessionEpoch == sourceSessionEpoch
         AppSettingsStore.COVER_SOURCE_VNDB ->
             latestGame.vndbId == boundId && liveVndbSessionEpoch == sourceSessionEpoch
-        AppSettingsStore.COVER_SOURCE_HIKARINAGI ->
-            latestGame.hikarinagiId == boundId && liveHikarinagiSessionEpoch == sourceSessionEpoch
         AppSettingsStore.COVER_SOURCE_NEXTMOE ->
             latestGame.nextmoeId == boundId && liveNextMoeSessionEpoch == sourceSessionEpoch
         else -> false
@@ -1295,15 +1212,11 @@ internal fun evaluatePlayStatusWriteDecision(
     val triggerBangumiReread = stillSameSession &&
         source == AppSettingsStore.COVER_SOURCE_BANGUMI &&
         liveBangumiCredentialEpoch != sourceCredentialEpoch
-    val triggerHikarinagiReread = stillSameSession &&
-        source == AppSettingsStore.COVER_SOURCE_HIKARINAGI &&
-        liveHikarinagiCredentialEpoch != sourceCredentialEpoch
     val triggerNextMoeReread = stillSameSession &&
         source == AppSettingsStore.COVER_SOURCE_NEXTMOE &&
         liveNextMoeCredentialEpoch != sourceCredentialEpoch
     return PlayStatusWriteDecision(
         applyOptimisticResult = stillSameSession,
-        triggerHikarinagiReread = triggerHikarinagiReread,
         triggerNextMoeReread = triggerNextMoeReread,
         triggerBangumiReread = triggerBangumiReread,
     )

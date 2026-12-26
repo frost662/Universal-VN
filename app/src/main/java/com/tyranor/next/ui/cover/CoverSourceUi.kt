@@ -12,7 +12,6 @@ import com.tyranor.next.core.settings.AppSettingsStore
  * 拥有 Context 的非组合路径优先通过 [coverSourceTitle] 解析）。
  */
 internal fun coverSourceTitleRaw(source: String): String = when (source) {
-    AppSettingsStore.COVER_SOURCE_HIKARINAGI -> "Hikarinagi"
     AppSettingsStore.COVER_SOURCE_BANGUMI -> "Bangumi"
     AppSettingsStore.COVER_SOURCE_STEAM -> "Steam"
     AppSettingsStore.COVER_SOURCE_VNDB -> "VNDB"

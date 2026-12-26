@@ -34,9 +34,6 @@ jobs:
     timeout-minutes: 45
     permissions:
       contents: read
-    env:
-      HIKARINAGI_CLIENT_ID: ${{ vars.HIKARINAGI_CLIENT_ID }}
-
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -135,9 +132,6 @@ jobs:
     timeout-minutes: 45
     permissions:
       contents: read
-    env:
-      HIKARINAGI_CLIENT_ID: ${{ vars.HIKARINAGI_CLIENT_ID }}
-
     steps:
       - name: Checkout
         uses: actions/checkout@v4

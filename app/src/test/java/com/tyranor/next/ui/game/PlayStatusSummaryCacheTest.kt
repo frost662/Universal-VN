@@ -36,18 +36,16 @@ class PlayStatusSummaryCacheTest {
         uri: String,
         bangumiId: String?,
         vndbId: String?,
-        hikarinagiId: String?,
         bangumiReady: Boolean,
         vndbReady: Boolean,
-        hikarinagiReady: Boolean,
     ): PlayStatusSummaryCache.CacheKey = PlayStatusSummaryCache.key(
-        uri, bangumiId, vndbId, hikarinagiId, bangumiReady, vndbReady, hikarinagiReady, "zh-CN",
+        uri, bangumiId, vndbId, bangumiReady, vndbReady, "zh-CN",
     )
 
     @Test
     fun cacheHitsWithinTtlAndExpiresAfterIt() {
         val uri = uniqueUri("ttl")
-        val key = key(uri, "1", "2", "3", true, true, true)
+        val key = key(uri, "1", "2", true, true)
         val now = System.currentTimeMillis()
 
         PlayStatusSummaryCache.put(key, "fresh", now)
@@ -61,7 +59,7 @@ class PlayStatusSummaryCacheTest {
     @Test
     fun failedSummariesAreNeverCached() {
         val uri = uniqueUri("failure")
-        val key = key(uri, "1", null, null, true, false, false)
+        val key = key(uri, "1", null, true, false)
 
         // 失败文案行：即时展示但不写入缓存（网络恢复后下次打开立即重读）
         PlayStatusSummaryCache.putIfCacheable(
@@ -81,8 +79,8 @@ class PlayStatusSummaryCacheTest {
     @Test
     fun cacheKeyDistinguishesPerSourceAuthorizationGate() {
         val uri = uniqueUri("gate")
-        val authorizedKey = key(uri, "1", "2", null, true, true, false)
-        val loggedOutKey = key(uri, "1", "2", null, true, false, false)
+        val authorizedKey = key(uri, "1", "2", true, true)
+        val loggedOutKey = key(uri, "1", "2", true, false)
 
         PlayStatusSummaryCache.put(authorizedKey, "VNDB · 在玩", System.currentTimeMillis())
         // 登出 VNDB 后授权门变化即换键：不得命中旧变体
@@ -95,9 +93,9 @@ class PlayStatusSummaryCacheTest {
         // BK-41：缓存值为本地化文案，locale 入键——TTL 内切换语言不得命中旧语言变体；
         // 语言切换后按新键重读一次（与授权态换键同机制）
         val uri = uniqueUri("locale")
-        val zhKey = PlayStatusSummaryCache.key(uri, "1", "2", null, true, true, false, "zh-CN")
-        val jaKey = PlayStatusSummaryCache.key(uri, "1", "2", null, true, true, false, "ja")
-        val enKey = PlayStatusSummaryCache.key(uri, "1", "2", null, true, true, false, "en")
+        val zhKey = PlayStatusSummaryCache.key(uri, "1", "2", true, true, "zh-CN")
+        val jaKey = PlayStatusSummaryCache.key(uri, "1", "2", true, true, "ja")
+        val enKey = PlayStatusSummaryCache.key(uri, "1", "2", true, true, "en")
 
         PlayStatusSummaryCache.put(zhKey, "VNDB · 在玩", System.currentTimeMillis())
         assertNull(PlayStatusSummaryCache.get(jaKey))
@@ -112,14 +110,14 @@ class PlayStatusSummaryCacheTest {
         val uri = uniqueUri("invalidate")
         val otherUri = uniqueUri("invalidate-other")
         val base = System.currentTimeMillis()
-        PlayStatusSummaryCache.put(key(uri, "1", null, null, true, false, false), "a", base)
-        PlayStatusSummaryCache.put(key(uri, "1", "2", null, true, true, false), "b", base)
-        PlayStatusSummaryCache.put(key(otherUri, "1", null, null, true, false, false), "c", base)
+        PlayStatusSummaryCache.put(key(uri, "1", null, true, false), "a", base)
+        PlayStatusSummaryCache.put(key(uri, "1", "2", true, true), "b", base)
+        PlayStatusSummaryCache.put(key(otherUri, "1", null, true, false), "c", base)
 
         PlayStatusSummaryCache.invalidate(uri)
-        assertNull(PlayStatusSummaryCache.get(key(uri, "1", null, null, true, false, false)))
-        assertNull(PlayStatusSummaryCache.get(key(uri, "1", "2", null, true, true, false)))
-        assertEquals("c", PlayStatusSummaryCache.get(key(otherUri, "1", null, null, true, false, false)))
+        assertNull(PlayStatusSummaryCache.get(key(uri, "1", null, true, false)))
+        assertNull(PlayStatusSummaryCache.get(key(uri, "1", "2", true, true)))
+        assertEquals("c", PlayStatusSummaryCache.get(key(otherUri, "1", null, true, false)))
     }
 
     @Test
@@ -128,12 +126,12 @@ class PlayStatusSummaryCacheTest {
         val uri = uniqueUri("exact")
         val longerUri = "$uri-more"
         val base = System.currentTimeMillis()
-        PlayStatusSummaryCache.put(key(uri, "1", null, null, true, false, false), "a", base)
-        PlayStatusSummaryCache.put(key(longerUri, "1", null, null, true, false, false), "b", base)
+        PlayStatusSummaryCache.put(key(uri, "1", null, true, false), "a", base)
+        PlayStatusSummaryCache.put(key(longerUri, "1", null, true, false), "b", base)
 
         PlayStatusSummaryCache.invalidate(uri)
-        assertNull(PlayStatusSummaryCache.get(key(uri, "1", null, null, true, false, false)))
-        assertEquals("b", PlayStatusSummaryCache.get(key(longerUri, "1", null, null, true, false, false)))
+        assertNull(PlayStatusSummaryCache.get(key(uri, "1", null, true, false)))
+        assertEquals("b", PlayStatusSummaryCache.get(key(longerUri, "1", null, true, false)))
     }
 
     @Test
@@ -141,8 +139,8 @@ class PlayStatusSummaryCacheTest {
         val pipeUri = "${uniqueUri("pipe")}|part2"
         val prefixUri = pipeUri.substringBefore('|')
         val base = System.currentTimeMillis()
-        val pipeKey = key(pipeUri, "1", null, null, true, false, false)
-        val prefixKey = key(prefixUri, "1", null, null, true, false, false)
+        val pipeKey = key(pipeUri, "1", null, true, false)
+        val prefixKey = key(prefixUri, "1", null, true, false)
         PlayStatusSummaryCache.put(pipeKey, "pipe-line", base)
         PlayStatusSummaryCache.put(prefixKey, "prefix-line", base)
 
@@ -157,27 +155,27 @@ class PlayStatusSummaryCacheTest {
         val base = System.currentTimeMillis()
         repeat(32) { index ->
             PlayStatusSummaryCache.put(
-                key(uri, index.toString(), null, null, true, false, false),
+                key(uri, index.toString(), null, true, false),
                 "line-$index",
                 base + index,
             )
         }
         // 写入第 33 条：最旧条目被逐出，其余仍可命中
         PlayStatusSummaryCache.put(
-            key(uri, "32", null, null, true, false, false),
+            key(uri, "32", null, true, false),
             "line-32",
             base + 32,
         )
-        assertNull(PlayStatusSummaryCache.get(key(uri, "0", null, null, true, false, false)))
-        assertEquals("line-1", PlayStatusSummaryCache.get(key(uri, "1", null, null, true, false, false)))
-        assertEquals("line-31", PlayStatusSummaryCache.get(key(uri, "31", null, null, true, false, false)))
-        assertEquals("line-32", PlayStatusSummaryCache.get(key(uri, "32", null, null, true, false, false)))
+        assertNull(PlayStatusSummaryCache.get(key(uri, "0", null, true, false)))
+        assertEquals("line-1", PlayStatusSummaryCache.get(key(uri, "1", null, true, false)))
+        assertEquals("line-31", PlayStatusSummaryCache.get(key(uri, "31", null, true, false)))
+        assertEquals("line-32", PlayStatusSummaryCache.get(key(uri, "32", null, true, false)))
     }
 
     @Test
     fun invalidateGenerationBlocksStaleInFlightCacheWrite() {
         val uri = uniqueUri("generation")
-        val cacheKey = key(uri, "1", null, null, true, false, false)
+        val cacheKey = key(uri, "1", null, true, false)
         val genBefore = PlayStatusSummaryCache.generation(uri)
 
         PlayStatusSummaryCache.invalidate(uri)
@@ -199,37 +197,11 @@ class PlayStatusSummaryCacheTest {
     }
 
     @Test
-    fun cacheKeyDistinguishesCredentialReplacementEpochs() {
-        val uri = uniqueUri("epoch")
-        val firstAccountKey = PlayStatusSummaryCache.key(
-            uri, "1", "2", "3", true, true, true, "zh-CN",
-            bangumiAuthEpoch = 1L, vndbAuthEpoch = 1L, hikarinagiAuthEpoch = 1L,
-        )
-        val replacedVndbAccountKey = PlayStatusSummaryCache.key(
-            uri, "1", "2", "3", true, true, true, "zh-CN",
-            bangumiAuthEpoch = 1L, vndbAuthEpoch = 2L, hikarinagiAuthEpoch = 1L,
-        )
-
-        PlayStatusSummaryCache.put(firstAccountKey, "VNDB · 在玩", System.currentTimeMillis())
-        assertNull(PlayStatusSummaryCache.get(replacedVndbAccountKey))
-        assertEquals("VNDB · 在玩", PlayStatusSummaryCache.get(firstAccountKey))
-    }
-
-    @Test
     fun cacheKeyDistinguishesNextMoeBindingGateAndEpoch() {
         val uri = uniqueUri("nextmoe")
-        val k1 = PlayStatusSummaryCache.key(
-            uri, null, null, null, false, false, false, "zh-CN",
-            nextmoeId = "207379", nextmoeReady = true, nextmoeAuthEpoch = 1L,
-        )
-        val k2 = PlayStatusSummaryCache.key(
-            uri, null, null, null, false, false, false, "zh-CN",
-            nextmoeId = "207379", nextmoeReady = true, nextmoeAuthEpoch = 2L,
-        )
-        val k3 = PlayStatusSummaryCache.key(
-            uri, null, null, null, false, false, false, "zh-CN",
-            nextmoeId = "207379", nextmoeReady = false, nextmoeAuthEpoch = 1L,
-        )
+        val k1 = PlayStatusSummaryCache.key(uri, null, null, false, false, "zh-CN", nextmoeId = "207379", nextmoeReady = true, nextmoeAuthEpoch = 1L)
+        val k2 = PlayStatusSummaryCache.key(uri, null, null, false, false, "zh-CN", nextmoeId = "207379", nextmoeReady = true, nextmoeAuthEpoch = 2L)
+        val k3 = PlayStatusSummaryCache.key(uri, null, null, false, false, "zh-CN", nextmoeId = "207379", nextmoeReady = false, nextmoeAuthEpoch = 1L)
         PlayStatusSummaryCache.put(k1, "未萌NextMoe · 在玩", System.currentTimeMillis())
         assertNull(PlayStatusSummaryCache.get(k2))
         assertNull(PlayStatusSummaryCache.get(k3))

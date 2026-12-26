@@ -241,7 +241,6 @@ object AppSettingsStore {
     /** 应用锁延迟档位总数（与 PrivacyLockTimeout.entries 一致；存储层只做范围钳制）。 */
     const val PRIVACY_APP_LOCK_TIMEOUT_COUNT = 4
 
-    const val COVER_SOURCE_HIKARINAGI = "hikarinagi"
     const val COVER_SOURCE_BANGUMI = "bangumi"
     const val COVER_SOURCE_STEAM = "steam"
     const val COVER_SOURCE_VNDB = "vndb"
@@ -253,7 +252,6 @@ object AppSettingsStore {
     val DEFAULT_COVER_SCRAPER_SOURCES = listOf(
         COVER_SOURCE_VNDB,
         COVER_SOURCE_NEXTMOE,
-        COVER_SOURCE_HIKARINAGI,
         COVER_SOURCE_BANGUMI,
         COVER_SOURCE_STEAM,
     )

@@ -185,11 +185,6 @@
             android:exported="false"
             android:configChanges="uiMode|orientation|screenSize|smallestScreenSize|screenLayout|density|keyboardHidden" />
         <activity
-            android:name=".ui.auth.HikarinagiOAuthCallbackActivity"
-            android:exported="false"
-            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|smallestScreenSize|uiMode|density|fontScale|locale|layoutDirection"
-            android:theme="@style/Theme.TyranorNext.Translucent" />
-        <activity
             android:name=".ui.auth.BangumiOAuthCallbackActivity"
             android:exported="false"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|smallestScreenSize|uiMode|density|fontScale|locale|layoutDirection"
@@ -203,11 +198,6 @@
 
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-
-                <data
-                    android:host="oauth"
-                    android:path="/hikarinagi"
-                    android:scheme="tyranornext" />
 
                 <data
                     android:host="oauth"

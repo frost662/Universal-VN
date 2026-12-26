@@ -174,8 +174,6 @@ import com.tyranor.next.core.cover.stableKey
 import com.tyranor.next.core.settings.AppSettingsStore
 import com.tyranor.next.core.settings.GameCardColumnSettings
 import com.tyranor.next.core.auth.BangumiAuthStore
-import com.tyranor.next.core.auth.HikarinagiAuthStatus
-import com.tyranor.next.core.auth.HikarinagiAuthStore
 import com.tyranor.next.core.auth.NextMoeAuthStore
 import com.tyranor.next.core.auth.VndbAuthError
 import com.tyranor.next.core.auth.VndbAuthStore
@@ -1232,11 +1230,9 @@ internal fun GameActions(
     // TTL 缓存 5 分钟只存全部来源回读成功的汇总（失败文案即时展示、不入缓存），写后失效
     val bangumiSessionEpoch by BangumiAuthStore.sessionEpoch.collectAsStateWithLifecycle()
     val vndbSessionEpoch by VndbAuthStore.sessionEpoch.collectAsStateWithLifecycle()
-    val hikarinagiSessionEpoch by HikarinagiAuthStore.sessionEpoch.collectAsStateWithLifecycle()
     val nextmoeSessionEpoch by NextMoeAuthStore.sessionEpoch.collectAsStateWithLifecycle()
     val bangumiStatusVersion by BangumiAuthStore.statusVersion.collectAsStateWithLifecycle()
     val vndbStatusVersion by VndbAuthStore.statusVersion.collectAsStateWithLifecycle()
-    val hikarinagiStatusVersion by HikarinagiAuthStore.statusVersion.collectAsStateWithLifecycle()
     val nextmoeStatusVersion by NextMoeAuthStore.statusVersion.collectAsStateWithLifecycle()
     var playStatusSummary by remember(game.uri) { mutableStateOf<String?>(null) }
     var playStatusRefresh by remember(game.uri) { mutableIntStateOf(0) }
@@ -1248,19 +1244,17 @@ internal fun GameActions(
         game.uri,
         game.bangumiId,
         game.vndbId,
-        game.hikarinagiId,
         game.nextmoeId,
         playStatusRefresh,
         bangumiSessionEpoch,
         vndbSessionEpoch,
-        hikarinagiSessionEpoch,
         nextmoeSessionEpoch,
     ) {
         val mySeq = ++fetchEpoch
         activeFetchSeq = 0
         statusVersionChangedWhileFetching = false
         if (game.bangumiId.isNullOrBlank() && game.vndbId.isNullOrBlank() &&
-            game.hikarinagiId.isNullOrBlank() && game.nextmoeId.isNullOrBlank()
+            game.nextmoeId.isNullOrBlank()
         ) {
             playStatusSummary = null
             lastPlayStatusGates = emptyList()
@@ -1275,23 +1269,19 @@ internal fun GameActions(
             val gates = resolvePlayStatusGates(context, game)
             val bangumiReady = gates[0]
             val vndbReady = gates[1]
-            val hikarinagiReady = gates[2]
-            val nextmoeReady = gates[3]
-            if (!bangumiReady && !vndbReady && !hikarinagiReady && !nextmoeReady) {
+            val nextmoeReady = gates[2]
+            if (!bangumiReady && !vndbReady && !nextmoeReady) {
                 return@withContext Triple(null, null, gates)
             }
             val cacheKey = PlayStatusSummaryCache.key(
                 game.uri,
                 game.bangumiId,
                 game.vndbId,
-                game.hikarinagiId,
                 bangumiReady,
                 vndbReady,
-                hikarinagiReady,
                 localeTag,
                 bangumiAuthEpoch = bangumiSessionEpoch,
                 vndbAuthEpoch = vndbSessionEpoch,
-                hikarinagiAuthEpoch = hikarinagiSessionEpoch,
                 nextmoeId = game.nextmoeId,
                 nextmoeReady = nextmoeReady,
                 nextmoeAuthEpoch = nextmoeSessionEpoch,
@@ -1320,8 +1310,7 @@ internal fun GameActions(
                     game,
                     gates[0],
                     gates[1],
-                    gates[2],
-                    nextmoeAuthorized = gates[3],
+                    nextmoeAuthorized = gates[2],
                 )
             }
             var postGates: List<Boolean>
@@ -1354,11 +1343,9 @@ internal fun GameActions(
         game.uri,
         game.bangumiId,
         game.vndbId,
-        game.hikarinagiId,
         game.nextmoeId,
         bangumiStatusVersion,
         vndbStatusVersion,
-        hikarinagiStatusVersion,
         nextmoeStatusVersion,
     ) {
         val previousGates = lastPlayStatusGates ?: return@LaunchedEffect
@@ -1812,11 +1799,11 @@ internal fun GameActions(
 }
 
 private fun resolvePlayStatusGates(context: Context, game: ScanGame): List<Boolean> {
-    // Bangumi 与 Hikarinagi/NextMoe 要求 authorized 且未待重授权；VNDB 额外允许 PERMISSION
+    // Bangumi 与 NextMoe 要求 authorized 且未待重授权；VNDB 额外允许 PERMISSION
     // （仅缺少列表权限），支持用户在网页端补勾权限后打开抽屉直接自愈。
     // Bangumi 读回接入后同样携带独立 permission_error 位（读 403 置位，R9-A 分位语义）：
     // 门控只排 needsReauth 不排权限位——权限缺失时 Bangumi 段仍参与摘要并以错误文案即时
-    // 展示（不入 TTL 缓存），读 2xx 双清自愈，与 Hikarinagi/NextMoe 一致
+    // 展示（不入 TTL 缓存），读 2xx 双清自愈，与 NextMoe 一致
     val bangumiReady = game.bangumiId?.takeIf { it.isNotBlank() }?.let {
         val status = BangumiAuthStore.getStatus(context)
         status.authorized && !status.needsReauth
@@ -1825,15 +1812,11 @@ private fun resolvePlayStatusGates(context: Context, game: ScanGame): List<Boole
         val status = VndbAuthStore.getStatus(context)
         status.authorized && (!status.needsReauth || status.lastErrorKind == VndbAuthError.PERMISSION)
     } == true
-    val hikarinagiReady = game.hikarinagiId?.takeIf { it.isNotBlank() }?.let {
-        val status = HikarinagiAuthStore.getStatus(context)
-        status.authorized && !status.needsReauth
-    } == true
     val nextmoeReady = game.nextmoeId?.takeIf { it.isNotBlank() }?.let {
         val status = NextMoeAuthStore.getStatus(context)
         status.authorized && !status.needsReauth
     } == true
-    return listOf(bangumiReady, vndbReady, hikarinagiReady, nextmoeReady)
+    return listOf(bangumiReady, vndbReady, nextmoeReady)
 }
 
 @Composable
@@ -1842,17 +1825,10 @@ private fun CoverSourcePickerDialog(
     onSelect: (String) -> Unit,
 ) {
     val context = LocalContext.current
-    val authVersion by HikarinagiAuthStore.statusVersion.collectAsStateWithLifecycle()
     val scraperSettingsVersion by AppSettingsStore.coverScraperSettingsVersion.collectSettingAsState()
     val sources = remember(scraperSettingsVersion) {
         AppSettingsStore.getCoverScraperSourceOrder(context)
     }
-    val authStatus by produceState<HikarinagiAuthStatus?>(initialValue = null, authVersion) {
-        value = withContext(Dispatchers.IO) { HikarinagiAuthStore.getStatus(context) }
-    }
-    // 等首次 IO 读取 Hikarinagi 授权态就绪再打开弹窗，避免首帧短暂置灰闪烁
-    val loadedAuth = authStatus ?: return
-
     AppAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.game_select_cover_source), style = MaterialTheme.typography.titleMedium) },
@@ -1867,12 +1843,10 @@ private fun CoverSourcePickerDialog(
                     contentType = { _, _ -> "cover_source" },
                 ) { index, source ->
                     val enabled = AppSettingsStore.isCoverScraperSourceEnabled(context, source)
-                    val needsHikarinagiLogin = source == AppSettingsStore.COVER_SOURCE_HIKARINAGI &&
-                        (!loadedAuth.authorized || loadedAuth.needsReauth)
-                    val selectable = enabled && !needsHikarinagiLogin
+                    val selectable = enabled
                     AppNavItem(
                         title = coverSourceTitle(source),
-                        summary = coverSourcePickerSummary(source, enabled, needsHikarinagiLogin),
+                        summary = coverSourcePickerSummary(source, enabled),
                         // 来源条目在弹窗正文块内再逐条错峰升起（行程短于正文块，避免叠加过猛）
                         modifier = Modifier.staggeredEntrance(1 + index, distance = 8.dp, stepMillis = 45L),
                         onClick = if (selectable) ({ onSelect(source) }) else null,
@@ -2629,10 +2603,8 @@ private fun CoverCandidateOverlay(candidate: CoverSearchCandidate) {
 }
 
 @Composable
-private fun coverSourcePickerSummary(source: String, enabled: Boolean, needsHikarinagiLogin: Boolean): String = when {
+private fun coverSourcePickerSummary(source: String, enabled: Boolean): String = when {
     !enabled -> stringResource(R.string.game_cover_source_disabled)
-    needsHikarinagiLogin -> stringResource(R.string.game_cover_source_requires_login)
-    source == AppSettingsStore.COVER_SOURCE_HIKARINAGI -> stringResource(R.string.game_cover_source_hikarinagi_summary)
     source == AppSettingsStore.COVER_SOURCE_BANGUMI -> stringResource(R.string.game_cover_source_bangumi_summary)
     source == AppSettingsStore.COVER_SOURCE_STEAM -> stringResource(R.string.game_cover_source_steam_summary)
     source == AppSettingsStore.COVER_SOURCE_VNDB -> stringResource(R.string.game_cover_source_vndb_summary)

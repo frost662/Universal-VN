@@ -1,6 +1,5 @@
 package com.tyranor.next.core.cover
 
-import com.tyranor.next.core.auth.HikarinagiAccessTokenResult
 import com.tyranor.next.core.engine.EngineType
 import com.tyranor.next.core.game.model.ScanGame
 import com.tyranor.next.core.net.HttpJsonResult
@@ -212,28 +211,4 @@ class CoverScraperPolicyTest {
         )),
     )
 
-    @Test
-    fun hikarinagiTokenFailureMapsNetworkSeparatelyFromAuthExpired() {
-        assertEquals(
-            CoverErrorCode.HIKARINAGI_NETWORK,
-            CoverScraperService.hikarinagiTokenFailureToCoverError(
-                HikarinagiAccessTokenResult.RefreshFailed,
-                needsReauth = false,
-            ),
-        )
-        assertEquals(
-            CoverErrorCode.HIKARINAGI_AUTH_EXPIRED,
-            CoverScraperService.hikarinagiTokenFailureToCoverError(
-                HikarinagiAccessTokenResult.RefreshFailed,
-                needsReauth = true,
-            ),
-        )
-        assertEquals(
-            CoverErrorCode.HIKARINAGI_AUTH_EXPIRED,
-            CoverScraperService.hikarinagiTokenFailureToCoverError(
-                HikarinagiAccessTokenResult.ConfigMissing,
-                needsReauth = false,
-            ),
-        )
-    }
 }

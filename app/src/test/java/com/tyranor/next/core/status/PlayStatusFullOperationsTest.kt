@@ -1,6 +1,5 @@
 package com.tyranor.next.core.status
 
-import com.tyranor.next.core.auth.HikarinagiAuthStore
 import com.tyranor.next.core.auth.NextMoeAuthStore
 import com.tyranor.next.core.auth.VndbAuthError
 import com.tyranor.next.core.auth.VndbAuthStore
@@ -180,27 +179,6 @@ class PlayStatusFullOperationsTest {
             fail("expected NEXTMOE_RATE_LIMITED on 429")
         } catch (e: PlayStatusException) {
             assertEquals(PlayStatusError.NEXTMOE_RATE_LIMITED, e.error)
-        }
-    }
-
-    @Test
-    fun hikarinagiWriteSuccessFalseThrowsNetworkError() {
-        assertTrue(
-            HikarinagiAuthStore.saveTokens(
-                context,
-                "hkn_access",
-                "hkn_refresh",
-                System.currentTimeMillis() + 600_000L,
-            ),
-        )
-        testHttpRoundTrip = { _, _, _, _ ->
-            HttpJsonResult(200, JSONObject().put("success", false))
-        }
-        try {
-            PlayStatusService.writeHikarinagiStatus(context, "hkn-1", HikarinagiStatuses.GOING)
-            fail("expected HIKARINAGI_NETWORK when success=false")
-        } catch (e: PlayStatusException) {
-            assertEquals(PlayStatusError.HIKARINAGI_NETWORK, e.error)
         }
     }
 

@@ -1,6 +1,5 @@
 package com.tyranor.next.core.cover
 
-import com.tyranor.next.core.auth.HikarinagiAuthStore
 import com.tyranor.next.core.engine.EngineType
 import com.tyranor.next.core.game.dossier.GameDossiers
 import com.tyranor.next.core.game.model.GameLocalizedTitle
@@ -277,74 +276,6 @@ class CoverScraperBindAndHikarinagiTest {
         assertEquals("Sabbat of the Witch", updated.displayTitle(null))
         assertEquals("魔女的夜宴", updated.titles.localized[GameTitleLanguage.SIMPLIFIED]?.scraped)
         assertEquals("サノバウィッチ", updated.titles.localized[GameTitleLanguage.JAPANESE]?.scraped)
-    }
-
-    @Test
-    fun manualHikarinagiSelectionPreservesManualAndExistingTitlesAndToleratesDetailFailure() {
-        HikarinagiAuthStore.saveTokens(context, "valid", "refresh", System.currentTimeMillis() + 3600000L)
-        val zh = GameTitleLanguage.SIMPLIFIED
-        val en = GameTitleLanguage.ENGLISH
-        val game = ScanGame("Folder", "/games/Folder", EngineType.ONS, "0.txt", titles = GameTitles(
-            custom = "Personal", localized = mapOf(zh to GameLocalizedTitle(manual = "手动标题"),
-                en to GameLocalizedTitle(scraped = "Existing", source = AppSettingsStore.COVER_SOURCE_VNDB)),
-        ))
-        GameLibraryFacade.seedGamesForTest(listOf(game))
-        val source = AppSettingsStore.COVER_SOURCE_HIKARINAGI
-        val calls = mutableListOf<String>()
-        testHttpRoundTrip = { url, _, _, headers ->
-            calls += url
-            assertEquals("Bearer valid", headers["Authorization"])
-            HttpJsonResult(200, JSONObject("""{"success":true,"data":{"id":42,"origin_title":"サノバウィッチ",
-                "origin_lang":"ja","trans_title":"魔女的夜宴","en_title":"Sabbat of the Witch"}}"""))
-        }
-        val candidate = CoverSearchCandidate(source, "42", "Witch", "", "", coverUrl = "https://example.org/42.jpg", hikarinagiId = "42")
-        val saved = requireNotNull(CoverScraperService.bindCoverCandidate(context, game, candidate))
-        assertEquals(listOf("https://api.hikarinagi.org/v3/galgames/42"), calls)
-        assertEquals("サノバウィッチ", saved.titles.localized[GameTitleLanguage.JAPANESE]?.scraped)
-        assertEquals("Personal", saved.displayTitle(zh))
-        assertEquals("手动标题", saved.titles.localized[zh]?.value)
-        assertEquals("Existing", saved.titles.localized[en]?.scraped)
-        AppSettingsStore.setOnlyMissingTitles(context, false)
-        testHttpRoundTrip = { _, _, _, _ -> HttpJsonResult(503, null) }
-        CoverImageCache.testDownloadResult = { "file:///cached/another.jpg" }
-        val refreshed = requireNotNull(CoverScraperService.bindCoverCandidate(context, saved, candidate))
-        assertEquals("file:///cached/another.jpg", refreshed.coverUri)
-        assertEquals(saved.titles, refreshed.titles)
-    }
-
-    @Test
-    fun hikarinagiSearch401MarksNeedsReauthAnd429MapsToRetry() {
-        HikarinagiAuthStore.saveTokens(
-            context,
-            accessToken = "hkn_access_valid",
-            refreshToken = "hkn_refresh",
-            expiresAtMillis = System.currentTimeMillis() + 3_600_000L,
-        )
-
-        AppSettingsStore.setCoverScraperSourceEnabled(context, AppSettingsStore.COVER_SOURCE_HIKARINAGI, true)
-        testHttpRoundTrip = { _, _, _, _ -> HttpJsonResult(429, null) }
-        val result429 = CoverScraperService.searchCoverCandidates(
-            context,
-            AppSettingsStore.COVER_SOURCE_HIKARINAGI,
-            "Sakura",
-            limit = 5,
-        )
-        assertEquals(CoverSearchResult.Failure(CoverErrorCode.HIKARINAGI_RETRY), result429)
-        assertFalse(HikarinagiAuthStore.getStatus(context).needsReauth)
-
-        testHttpRoundTrip = { _, _, _, _ -> HttpJsonResult(401, null) }
-        try {
-            CoverScraperService.searchCandidatesForBinding(
-                context,
-                AppSettingsStore.COVER_SOURCE_HIKARINAGI,
-                "Sakura",
-                limit = 5,
-            )
-            fail("expected HIKARINAGI_AUTH_EXPIRED on 401")
-        } catch (e: CoverSearchException) {
-            assertEquals(CoverErrorCode.HIKARINAGI_AUTH_EXPIRED, e.error)
-        }
-        assertTrue(HikarinagiAuthStore.getStatus(context).needsReauth)
     }
 
     @Test

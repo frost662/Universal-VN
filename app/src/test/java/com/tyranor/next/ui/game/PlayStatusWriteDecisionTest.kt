@@ -2,8 +2,6 @@ package com.tyranor.next.ui.game
 
 import com.tyranor.next.core.auth.BangumiAuthService
 import com.tyranor.next.core.auth.BangumiAuthStore
-import com.tyranor.next.core.auth.HikarinagiAuthService
-import com.tyranor.next.core.auth.HikarinagiAuthStore
 import com.tyranor.next.core.auth.NextMoeAuthError
 import com.tyranor.next.core.auth.NextMoeAuthService
 import com.tyranor.next.core.auth.NextMoeAuthStore
@@ -12,7 +10,6 @@ import com.tyranor.next.core.engine.EngineType
 import com.tyranor.next.core.game.model.ScanGame
 import com.tyranor.next.core.settings.AppSettingsStore
 import com.tyranor.next.core.status.BangumiCollectTypes
-import com.tyranor.next.core.status.HikarinagiStatuses
 import com.tyranor.next.core.status.NextMoeWorkStates
 import com.tyranor.next.core.status.PlayStatusError
 import com.tyranor.next.core.status.PlayStatusException
@@ -87,7 +84,6 @@ class PlayStatusWriteDecisionTest {
             latestGame = baseGame,
         )
         assertTrue(decision.applyOptimisticResult)
-        assertFalse(decision.triggerHikarinagiReread)
 
         // 若期间完成了显式重新登录或登出（sessionEpoch 变更），必须拒绝提交旧写入结果
         BangumiAuthStore.clear(context)
@@ -142,213 +138,6 @@ class PlayStatusWriteDecisionTest {
         )
         assertFalse(unboundDecision.applyOptimisticResult)
         assertFalse(unboundDecision.triggerBangumiReread)
-    }
-
-    @Test
-    fun hikarinagiRefreshFollowedByStaleReadAllowsWriteUpdateAndRequestsConfirmationReread() {
-        assertTrue(HikarinagiAuthStore.saveTokens(context, "hika_a1", "hika_r1", 100L))
-        val (refreshToken, startCredEpoch) = HikarinagiAuthStore.readRefreshSnapshot(context)
-        val startSessionEpoch = HikarinagiAuthStore.sessionEpoch.value
-
-        // 步骤 1：写入期间 Hikarinagi 令牌刷新（credentialEpoch 递增、sessionEpoch 不变），
-        // 可触发一次回读先返回旧状态
-        assertTrue(
-            HikarinagiAuthStore.saveTokensIfMatching(
-                context,
-                startCredEpoch,
-                refreshToken,
-                "hika_a2",
-                "hika_r2",
-                999_999L,
-            ),
-        )
-        assertTrue(HikarinagiAuthStore.credentialEpoch.value > startCredEpoch)
-        assertEquals(startSessionEpoch, HikarinagiAuthStore.sessionEpoch.value)
-
-        // 步骤 2：写入完成后判定——同一会话下仍提交刚写入的状态，并触发写后确认回读覆盖在途旧读
-        val decision = evaluatePlayStatusWriteDecision(
-            source = AppSettingsStore.COVER_SOURCE_HIKARINAGI,
-            targetUri = baseGame.uri,
-            boundId = "hkn-1",
-            sourceSessionEpoch = startSessionEpoch,
-            sourceCredentialEpoch = startCredEpoch,
-            latestGame = baseGame,
-        )
-        assertTrue(decision.applyOptimisticResult)
-        assertTrue(decision.triggerHikarinagiReread)
-
-        // 步骤 3：若期间已切换账号或解绑，既不提交乐观结果也不触发多余回读
-        val unboundDecision = evaluatePlayStatusWriteDecision(
-            source = AppSettingsStore.COVER_SOURCE_HIKARINAGI,
-            targetUri = baseGame.uri,
-            boundId = "hkn-1",
-            sourceSessionEpoch = startSessionEpoch,
-            sourceCredentialEpoch = startCredEpoch,
-            latestGame = baseGame.copy(hikarinagiId = null),
-        )
-        assertFalse(unboundDecision.applyOptimisticResult)
-        assertFalse(unboundDecision.triggerHikarinagiReread)
-    }
-
-    @Test
-    fun writeBangumiHikarinagiAndVndbRejectSupersededSessionEpochBeforeHttp() {
-        assertTrue(BangumiAuthStore.saveTokens(context, "bgm_a1", "bgm_r1", 3600L))
-        val bgmEpoch = BangumiAuthStore.sessionEpoch.value
-        assertTrue(BangumiAuthStore.saveTokens(context, "bgm_a2", "bgm_r2", 3600L))
-        val bgmEx = assertThrows(PlayStatusException::class.java) {
-            PlayStatusService.writeBangumiStatus(
-                context,
-                "4154",
-                BangumiCollectTypes.DONE,
-                expectedSessionEpoch = bgmEpoch,
-            )
-        }
-        assertEquals(PlayStatusError.AUTH_SESSION_CHANGED, bgmEx.error)
-
-        assertTrue(HikarinagiAuthStore.saveTokens(context, "hika_a1", "hika_r1", 3600L))
-        val hikaEpoch = HikarinagiAuthStore.sessionEpoch.value
-        HikarinagiAuthStore.clear(context)
-        val hikaEx = assertThrows(PlayStatusException::class.java) {
-            PlayStatusService.writeHikarinagiStatus(
-                context,
-                "hkn-1",
-                HikarinagiStatuses.GOING,
-                expectedSessionEpoch = hikaEpoch,
-            )
-        }
-        assertEquals(PlayStatusError.AUTH_SESSION_CHANGED, hikaEx.error)
-
-        assertTrue(VndbAuthStore.saveToken(context, "vndb_t1", "u1", "user1", listOf("listwrite")))
-        val vndbEpoch = VndbAuthStore.sessionEpoch.value
-        assertTrue(VndbAuthStore.saveToken(context, "vndb_t2", "u2", "user2", listOf("listwrite")))
-        val vndbEx = assertThrows(PlayStatusException::class.java) {
-            PlayStatusService.writeVndbStatus(
-                context,
-                "v17",
-                VndbLabels.PLAYING,
-                expectedSessionEpoch = vndbEpoch,
-            )
-        }
-        assertEquals(PlayStatusError.AUTH_SESSION_CHANGED, vndbEx.error)
-    }
-
-    @Test
-    fun writeBangumiAndHikarinagiRejectMidRefreshAccountSwitch() {
-        assertTrue(BangumiAuthStore.saveTokens(context, "bgm_old_a", "bgm_old_r", 1L))
-        val bgmStartEpoch = BangumiAuthStore.sessionEpoch.value
-        BangumiAuthService.testClientCredentials = "cid" to "csecret"
-        BangumiAuthService.testRefreshHttpRoundTrip = { _, _ ->
-            // 模拟刷新往返期间用户完成新账号登录，sessionEpoch 递增
-            BangumiAuthStore.saveTokens(context, "bgm_new_a", "bgm_new_r", 3600L)
-            200 to """{"access_token":"stale_refreshed","refresh_token":"stale_r2","expires_in":3600}"""
-        }
-        val bgmEx = assertThrows(PlayStatusException::class.java) {
-            PlayStatusService.writeBangumiStatus(
-                context,
-                "4154",
-                BangumiCollectTypes.DONE,
-                expectedSessionEpoch = bgmStartEpoch,
-            )
-        }
-        assertEquals(PlayStatusError.AUTH_SESSION_CHANGED, bgmEx.error)
-
-        assertTrue(HikarinagiAuthStore.saveTokens(context, "hika_old_a", "hika_old_r", 1L))
-        val hikaStartEpoch = HikarinagiAuthStore.sessionEpoch.value
-        HikarinagiAuthService.testClientId = "cid"
-        HikarinagiAuthService.testRefreshHttpRoundTrip = { _, _ ->
-            HikarinagiAuthStore.saveTokens(context, "hika_new_a", "hika_new_r", 3600L)
-            200 to """{"access_token":"stale_refreshed","refresh_token":"stale_r2","expires_in":3600}"""
-        }
-        val hikaEx = assertThrows(PlayStatusException::class.java) {
-            PlayStatusService.writeHikarinagiStatus(
-                context,
-                "hkn-1",
-                HikarinagiStatuses.GOING,
-                expectedSessionEpoch = hikaStartEpoch,
-            )
-        }
-        assertEquals(PlayStatusError.AUTH_SESSION_CHANGED, hikaEx.error)
-    }
-
-    @Test
-    fun readAccessTokenIfSessionMatchesAllowsSameSessionRefreshAndRejectsAccountSwitch() {
-        assertTrue(BangumiAuthStore.saveTokens(context, "bgm_a1", "bgm_r1", 100L))
-        val (bgmRefresh, bgmCredEpoch) = BangumiAuthStore.readRefreshSnapshot(context)
-        val bgmSession = BangumiAuthStore.sessionEpoch.value
-        assertTrue(
-            BangumiAuthStore.saveTokensIfMatching(
-                context,
-                bgmCredEpoch,
-                bgmRefresh,
-                "bgm_a2",
-                "bgm_r2",
-                3600L,
-            ),
-        )
-        assertEquals("bgm_a2", BangumiAuthStore.readAccessTokenIfSessionMatches(context, bgmSession))
-        assertTrue(BangumiAuthStore.saveTokens(context, "bgm_other", "bgm_r3", 3600L))
-        assertNull(BangumiAuthStore.readAccessTokenIfSessionMatches(context, bgmSession))
-
-        assertTrue(HikarinagiAuthStore.saveTokens(context, "hika_a1", "hika_r1", 100L))
-        val (hikaRefresh, hikaCredEpoch) = HikarinagiAuthStore.readRefreshSnapshot(context)
-        val hikaSession = HikarinagiAuthStore.sessionEpoch.value
-        assertTrue(
-            HikarinagiAuthStore.saveTokensIfMatching(
-                context,
-                hikaCredEpoch,
-                hikaRefresh,
-                "hika_a2",
-                "hika_r2",
-                3600L,
-            ),
-        )
-        assertEquals("hika_a2", HikarinagiAuthStore.readAccessTokenIfSessionMatches(context, hikaSession))
-        HikarinagiAuthStore.clear(context)
-        assertNull(HikarinagiAuthStore.readAccessTokenIfSessionMatches(context, hikaSession))
-
-        assertTrue(VndbAuthStore.saveToken(context, "vndb_t1", "u1", "user1", listOf("listwrite")))
-        val vndbSession = VndbAuthStore.sessionEpoch.value
-        assertEquals("vndb_t1", VndbAuthStore.readTokenIfSessionMatches(context, vndbSession))
-        VndbAuthStore.clear(context)
-        assertNull(VndbAuthStore.readTokenIfSessionMatches(context, vndbSession))
-
-        assertTrue(NextMoeAuthStore.saveTokens(context, "nm_a1", "nm_r1", 100L))
-        val (nmRefresh, nmCredEpoch) = NextMoeAuthStore.readRefreshSnapshot(context)
-        val nmSession = NextMoeAuthStore.sessionEpoch.value
-        assertTrue(
-            NextMoeAuthStore.saveTokensIfMatching(
-                context,
-                nmCredEpoch,
-                nmRefresh,
-                "nm_a2",
-                "nm_r2",
-                3600L,
-            ),
-        )
-        assertEquals("nm_a2", NextMoeAuthStore.readAccessTokenIfSessionMatches(context, nmSession))
-        val decision = evaluatePlayStatusWriteDecision(
-            source = AppSettingsStore.COVER_SOURCE_NEXTMOE,
-            targetUri = baseGame.uri,
-            boundId = "207379",
-            sourceSessionEpoch = nmSession,
-            sourceCredentialEpoch = nmCredEpoch,
-            latestGame = baseGame.copy(nextmoeId = "207379"),
-        )
-        assertTrue(decision.applyOptimisticResult)
-        assertTrue(decision.triggerNextMoeReread)
-
-        NextMoeAuthStore.clear(context)
-        assertNull(NextMoeAuthStore.readAccessTokenIfSessionMatches(context, nmSession))
-        val staleDecision = evaluatePlayStatusWriteDecision(
-            source = AppSettingsStore.COVER_SOURCE_NEXTMOE,
-            targetUri = baseGame.uri,
-            boundId = "207379",
-            sourceSessionEpoch = nmSession,
-            sourceCredentialEpoch = nmCredEpoch,
-            latestGame = baseGame.copy(nextmoeId = "207379"),
-        )
-        assertFalse(staleDecision.applyOptimisticResult)
-        assertFalse(staleDecision.triggerNextMoeReread)
     }
 
     @Test

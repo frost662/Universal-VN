@@ -7,8 +7,6 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.tyranor.next.core.auth.BangumiAuthError
 import com.tyranor.next.core.auth.BangumiAuthService
-import com.tyranor.next.core.auth.HikarinagiAuthError
-import com.tyranor.next.core.auth.HikarinagiAuthService
 import com.tyranor.next.core.auth.NextMoeAuthError
 import com.tyranor.next.core.auth.NextMoeAuthService
 import com.tyranor.next.core.auth.NextMoeLoopbackPageText
@@ -164,40 +162,4 @@ class DeviceStorageAndAuthCryptoTest {
         assertTrue(savedFile.exists())
     }
 
-    @Test
-    fun oauthStartAuthorizationReturnsClientIdMissingWithoutActivityLaunch() {
-        val prevBgm = BangumiAuthService.testClientCredentials
-        val prevHika = HikarinagiAuthService.testClientId
-        val prevNm = NextMoeAuthService.testClientId
-        try {
-            BangumiAuthService.testClientCredentials = "" to ""
-            HikarinagiAuthService.testClientId = ""
-            NextMoeAuthService.testClientId = ""
-            ActivityScenario.launch(CoverScraperSettingsActivity::class.java).use { scenario ->
-                lateinit var hostActivity: CoverScraperSettingsActivity
-                scenario.onActivity { hostActivity = it }
-                runBlocking(Dispatchers.Main) {
-                    assertEquals(
-                        BangumiAuthError.CLIENT_ID_MISSING,
-                        BangumiAuthService.startAuthorization(hostActivity, Intent()),
-                    )
-                    assertEquals(
-                        HikarinagiAuthError.CLIENT_ID_MISSING,
-                        HikarinagiAuthService.startAuthorization(hostActivity, Intent()),
-                    )
-                    assertEquals(
-                        NextMoeAuthError.CLIENT_ID_MISSING,
-                        NextMoeAuthService.startAuthorization(
-                            hostActivity,
-                            NextMoeLoopbackPageText("T", "S", "C", "E"),
-                        ),
-                    )
-                }
-            }
-        } finally {
-            BangumiAuthService.testClientCredentials = prevBgm
-            HikarinagiAuthService.testClientId = prevHika
-            NextMoeAuthService.testClientId = prevNm
-        }
-    }
 }

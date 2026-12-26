@@ -19,16 +19,6 @@ enum class CoverErrorCode {
     /** 已获取数据，但游戏库事务未提交。 */
     SAVE_FAILED,
 
-    /** Hikarinagi 尚未授权（需在封面刮削设置中登录）。 */
-    HIKARINAGI_AUTH_MISSING,
-
-    /** Hikarinagi 授权已失效，需要重新登录。 */
-    HIKARINAGI_AUTH_EXPIRED,
-
-    HIKARINAGI_NETWORK,
-
-    HIKARINAGI_RETRY,
-
     BANGUMI_NETWORK,
 
     STEAM_NETWORK,

@@ -10,11 +10,6 @@ import com.tyranor.next.core.status.toPlayStatusError
 
 @StringRes
 internal fun PlayStatusError.playStatusErrorResource(): Int = when (this) {
-    PlayStatusError.HIKARINAGI_AUTH_MISSING -> R.string.play_error_hikarinagi_auth_missing
-    PlayStatusError.HIKARINAGI_TOKEN_EXPIRED -> R.string.auth_hikarinagi_expired
-    PlayStatusError.HIKARINAGI_TOKEN_PERMISSION -> R.string.play_error_hikarinagi_token_permission
-    PlayStatusError.HIKARINAGI_SUBJECT_NOT_FOUND -> R.string.play_error_hikarinagi_not_found
-    PlayStatusError.HIKARINAGI_NETWORK -> R.string.play_error_hikarinagi_network
     PlayStatusError.BANGUMI_AUTH_MISSING -> R.string.play_error_bangumi_auth_missing
     PlayStatusError.BANGUMI_TOKEN_EXPIRED -> R.string.auth_bangumi_expired
     PlayStatusError.BANGUMI_TOKEN_PERMISSION -> R.string.play_error_bangumi_token_permission

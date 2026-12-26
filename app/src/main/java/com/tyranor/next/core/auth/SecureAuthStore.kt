@@ -30,8 +30,6 @@ import org.json.JSONObject
 internal object SecureAuthStore {
 
     private const val TAG = "SecureAuthStore"
-    internal const val PREFS = "hikarinagi_auth_secure"
-    private const val KEY_ALIAS = "tyranor_hikarinagi_token"
     private const val ANDROID_KEYSTORE = "AndroidKeyStore"
     private const val TRANSFORMATION = "AES/GCM/NoPadding"
     private const val GCM_IV_BYTES = 12
@@ -53,7 +51,7 @@ internal object SecureAuthStore {
     /**
      * JVM 单元测试桩：提供内存加解密，避免 AndroidKeyStore 缺失导致测试不可跑。
      * 测试结束必须复位为 null（@After），否则残留桩会污染跨测试的后续加解密
-     * （既有使用方 AuthStatusPersistenceTest / BangumiTokenRefreshTest / HikarinagiTokenRefreshTest
+     * （既有使用方 AuthStatusPersistenceTest / BangumiTokenRefreshTest
      * 均已在 tearDown 复位）；使用点分支另有 BuildConfig.DEBUG check 防 release 误留桩。
      */
     @VisibleForTesting
@@ -80,9 +78,6 @@ internal object SecureAuthStore {
         fields.forEach { field -> delegate("$prefsName:$field", "") }
     }
 
-    /** 无参重载固定走 Hikarinagi 的 prefs 文件与 Keystore 别名；其它服务传入各自的独立值。 */
-    fun prefs(context: Context): SharedPreferences = prefs(context, PREFS)
-
     fun prefs(context: Context, prefsName: String): SharedPreferences =
         context.applicationContext.getSharedPreferences(prefsName, Context.MODE_PRIVATE)
 
@@ -94,9 +89,6 @@ internal object SecureAuthStore {
      * 属误显示而非登出（密文保留，下次成功解密即恢复）。不新增独立解密异常位——独立信号
      * 需扩三域状态面，仅服务冷启动早期毫秒级窗口（BK-28 既有取舍，注释固化）。
      */
-    fun decryptField(context: Context, field: String): String =
-        decryptField(context, PREFS, KEY_ALIAS, field)
-
     fun decryptField(context: Context, prefsName: String, keyAlias: String, field: String): String {
         testCipherDelegate?.let { delegate ->
             check(BuildConfig.DEBUG) { "test stub must be null in release" }
@@ -130,9 +122,6 @@ internal object SecureAuthStore {
      * 单字段独立 apply——需要跨字段一次落盘的调用方（四 store 的 saveTokens/saveToken）
      * 改用 [encryptToMemory] 加密到内存后自持单 editor 批量 apply（BK-30）。
      */
-    fun encryptField(context: Context, field: String, plain: String): Boolean =
-        encryptField(context, PREFS, KEY_ALIAS, field, plain)
-
     fun encryptField(
         context: Context,
         prefsName: String,
@@ -160,9 +149,6 @@ internal object SecureAuthStore {
      * 收敛到调用方持有的单 editor 一次 apply，进程死亡不再留下「部分新令牌 + 旧元数据」
      * 的跨字段中间态（此前逐字段独立 apply 的窄窗口非原子性由此消除）。
      */
-    internal fun encryptToMemory(context: Context, field: String, plain: String): PendingCipherField =
-        encryptToMemory(context, PREFS, KEY_ALIAS, field, plain)
-
     /** 全参变体：其它服务传入各自的独立 prefs 文件与 Keystore 别名。 */
     internal fun encryptToMemory(
         context: Context,

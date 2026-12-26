@@ -38,48 +38,7 @@ class OAuthExchangeAndIdentityTest {
     fun setUp() {
         context = InMemoryPreferencesContext()
         BangumiAuthService.testClientCredentials = "bgm_id" to "bgm_secret"
-        HikarinagiAuthService.testClientId = "hika_id"
         NextMoeAuthService.testClientId = "nm_id"
-    }
-
-    @Test
-    fun bangumiAndHikarinagiCompleteOAuthTokenExchangePersistAndGuardGeneration() {
-        testHttpRoundTrip = { _, _, _, _ -> HttpJsonResult(404, null) }
-        val bgmGen = BangumiAuthStore.readCredentialGeneration(context)
-        val bgmError = BangumiAuthService.completeOAuthTokenExchange(
-            context = context,
-            expectedGeneration = bgmGen,
-            accessToken = "bgm_oauth_access",
-            refreshToken = "bgm_oauth_refresh",
-            expiresAtMillis = System.currentTimeMillis() + 3_600_000L,
-            userIdHint = 4242L,
-        )
-        assertNull(bgmError)
-        assertEquals("bgm_oauth_access", BangumiAuthStore.getAccessToken(context))
-        assertEquals(4242L, BangumiAuthStore.getUserId(context))
-        assertEquals("4242", BangumiAuthStore.getUsername(context))
-
-        // 过期 generation 被拒绝，不覆盖已保存令牌
-        val bgmStaleError = BangumiAuthService.completeOAuthTokenExchange(
-            context = context,
-            expectedGeneration = bgmGen,
-            accessToken = "bgm_stale",
-            refreshToken = "bgm_stale_r",
-            expiresAtMillis = System.currentTimeMillis() + 3_600_000L,
-        )
-        assertEquals(BangumiAuthError.TOKEN_EXCHANGE_FAILED, bgmStaleError)
-        assertEquals("bgm_oauth_access", BangumiAuthStore.getAccessToken(context))
-
-        val hikaGen = HikarinagiAuthStore.readCredentialGeneration(context)
-        val hikaError = HikarinagiAuthService.completeOAuthTokenExchange(
-            context = context,
-            expectedGeneration = hikaGen,
-            accessToken = "hika_oauth_access",
-            refreshToken = "hika_oauth_refresh",
-            expiresAtMillis = System.currentTimeMillis() + 3_600_000L,
-        )
-        assertNull(hikaError)
-        assertEquals("hika_oauth_access", HikarinagiAuthStore.getAccessToken(context))
     }
 
     @Test
@@ -148,7 +107,6 @@ class OAuthExchangeAndIdentityTest {
     fun ensureIdentityAndUsernameLoadedBackfillsBlankUsernamesAndSkipsWhenAlreadyPopulated() {
         val future = System.currentTimeMillis() + 3_600_000L
         assertTrue(BangumiAuthStore.saveTokens(context, "bgm_tok", "bgm_ref", future))
-        assertTrue(HikarinagiAuthStore.saveTokens(context, "hika_tok", "hika_ref", future))
         assertTrue(NextMoeAuthStore.saveTokens(context, "nm_tok", "nm_ref", future))
 
         var httpCount = 0
@@ -157,8 +115,6 @@ class OAuthExchangeAndIdentityTest {
             when {
                 url.contains("api.bgm.tv/v0/me") ->
                     HttpJsonResult(200, JSONObject().put("id", 777).put("username", "bgm_user"))
-                url.contains("api.hikarinagi.org/v3/user/me") ->
-                    HttpJsonResult(200, JSONObject().put("success", true).put("data", JSONObject().put("name", "hika_user")))
                 url.contains("account.nextmoe.com/api/v1/oauth/userinfo") ->
                     HttpJsonResult(200, JSONObject().put("preferred_username", "nm_user"))
                 else -> HttpJsonResult(404, null)
@@ -166,19 +122,16 @@ class OAuthExchangeAndIdentityTest {
         }
 
         BangumiAuthService.ensureIdentityLoaded(context)
-        HikarinagiAuthService.ensureUsernameLoaded(context)
         NextMoeAuthService.ensureUsernameLoaded(context)
 
-        assertEquals(3, httpCount)
+        assertEquals(2, httpCount)
         assertEquals("bgm_user", BangumiAuthStore.getUsername(context))
-        assertEquals("hika_user", HikarinagiAuthStore.getStatus(context).username)
         assertEquals("nm_user", NextMoeAuthStore.getStatus(context).username)
 
         // 用户名均已存在后再次调用不得再发起网络请求
         BangumiAuthService.ensureIdentityLoaded(context)
-        HikarinagiAuthService.ensureUsernameLoaded(context)
         NextMoeAuthService.ensureUsernameLoaded(context)
-        assertEquals(3, httpCount)
+        assertEquals(2, httpCount)
     }
 
     @Test

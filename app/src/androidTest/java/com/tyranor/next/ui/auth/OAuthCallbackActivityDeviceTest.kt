@@ -9,8 +9,6 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.tyranor.next.core.auth.BangumiAuthService
 import com.tyranor.next.core.auth.BangumiAuthStore
-import com.tyranor.next.core.auth.HikarinagiAuthService
-import com.tyranor.next.core.auth.HikarinagiAuthStore
 import com.tyranor.next.core.auth.SecureAuthStore
 import java.util.concurrent.ConcurrentHashMap
 import net.openid.appauth.AuthorizationRequest
@@ -48,16 +46,13 @@ class OAuthCallbackActivityDeviceTest {
             }
         }
         BangumiAuthStore.clear(context)
-        HikarinagiAuthStore.clear(context)
     }
 
     @After
     fun tearDown() {
         try {
             runCatching { BangumiAuthService.resetForTest() }
-            runCatching { HikarinagiAuthService.resetForTest() }
             runCatching { BangumiAuthStore.clear(context) }
-            runCatching { HikarinagiAuthStore.clear(context) }
         } finally {
             SecureAuthStore.testCipherDelegate = null
             SecureAuthStore.clearKeyCacheForTest()
@@ -100,42 +95,6 @@ class OAuthCallbackActivityDeviceTest {
         ActivityScenario.launch<BangumiOAuthCallbackActivity>(mismatchIntent).use { scenario ->
             waitUntilDestroyed(scenario)
             assertEquals("kept_tok", BangumiAuthStore.getAccessToken(context))
-        }
-    }
-
-    @Test
-    fun hikarinagiCallbackHandlesCancelInvalidAndStateMismatchAndFinishesCleanly() {
-        val cancelIntent = Intent(context, HikarinagiOAuthCallbackActivity::class.java)
-            .putExtra(HikarinagiAuthService.EXTRA_AUTH_CANCELED, true)
-        ActivityScenario.launch<HikarinagiOAuthCallbackActivity>(cancelIntent).use { scenario ->
-            waitUntilDestroyed(scenario)
-        }
-
-        val invalidIntent = Intent(context, HikarinagiOAuthCallbackActivity::class.java)
-        ActivityScenario.launch<HikarinagiOAuthCallbackActivity>(invalidIntent).use { scenario ->
-            waitUntilDestroyed(scenario)
-        }
-
-        val future = System.currentTimeMillis() + 3_600_000L
-        assertTrue(HikarinagiAuthStore.saveTokens(context, "kept_hika", "kept_hika_ref", future))
-        val config = AuthorizationServiceConfiguration(
-            Uri.parse("https://id.hikarinagi.org/oidc/auth"),
-            Uri.parse("https://id.hikarinagi.org/oidc/token"),
-        )
-        val req = AuthorizationRequest.Builder(
-            config,
-            "hika_client",
-            ResponseTypeValues.CODE,
-            Uri.parse("tyranornext://oauth/hikarinagi"),
-        ).setState("expected_state").build()
-        val mismatchResp = AuthorizationResponse.Builder(req)
-            .setAuthorizationCode("code_2")
-            .setState("tampered_state")
-            .build()
-        val mismatchIntent = mismatchResp.toIntent().setClass(context, HikarinagiOAuthCallbackActivity::class.java)
-        ActivityScenario.launch<HikarinagiOAuthCallbackActivity>(mismatchIntent).use { scenario ->
-            waitUntilDestroyed(scenario)
-            assertEquals("kept_hika", HikarinagiAuthStore.getAccessToken(context))
         }
     }
 

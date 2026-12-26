@@ -69,17 +69,6 @@ internal object LocalizedTitleResolver {
         if (kana.containsMatchIn(name)) put(GameTitleLanguage.JAPANESE, name)
     }
 
-    fun hikari(data: JSONObject): TitleNames = buildMap {
-        val original = data.optNonBlankString("origin_title")
-        val origin = language(data.optNonBlankString("origin_lang"))
-        if (origin != null && original != null) put(origin, original)
-        data.optNonBlankString("en_title")?.let { put(GameTitleLanguage.ENGLISH, it) }
-        val translated = data.optNonBlankString("trans_title")
-        if (translated != null && translated != original && isChineseTranslation(translated, original)) {
-            put(GameTitleLanguage.SIMPLIFIED, translated)
-        }
-    }
-
     // Han alone is not proof; for unlabelled translations require a distinct Japanese original.
     private fun isChineseTranslation(text: String, original: String?) =
         kana.containsMatchIn(original.orEmpty()) && !kana.containsMatchIn(text) && han.containsMatchIn(text)
@@ -103,7 +92,6 @@ internal object LocalizedTitleResolver {
         val bound = when (source) {
             AppSettingsStore.COVER_SOURCE_VNDB -> game.vndbId
             AppSettingsStore.COVER_SOURCE_BANGUMI -> game.bangumiId
-            AppSettingsStore.COVER_SOURCE_HIKARINAGI -> game.hikarinagiId
             AppSettingsStore.COVER_SOURCE_NEXTMOE -> game.nextmoeId
             else -> null
         }
@@ -118,7 +106,7 @@ internal object LocalizedTitleResolver {
                 matchKey(raw) == wanted || (source == AppSettingsStore.COVER_SOURCE_NEXTMOE &&
                     NextMoeTitles.options(lang, raw, item.names.values).any { matchKey(it) == wanted })
             } ||
-                (source != AppSettingsStore.COVER_SOURCE_HIKARINAGI && matchKey(item.subtitle) == wanted)
+                matchKey(item.subtitle) == wanted
         }
     }
 }

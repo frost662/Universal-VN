@@ -57,15 +57,6 @@ class PlayStatusMappingTest {
         assertEquals(VndbPermissionTier.READ_PUBLIC, evaluateVndbPermissionTier(listOf("other")))
     }
 
-    @Test
-    fun hikarinagiStatusesAcceptsExactlyTheFiveValidStatuses() {
-        HikarinagiStatuses.ALL.forEach { assertTrue(isHikarinagiStatus(it)) }
-        assertFalse(isHikarinagiStatus(null))
-        assertFalse(isHikarinagiStatus(""))
-        assertFalse(isHikarinagiStatus("PLANNING"))
-        assertFalse(isHikarinagiStatus("UNKNOWN"))
-    }
-
     @Test(expected = IllegalArgumentException::class)
     fun writeBangumiStatusRejectsInvalidCollectType() {
         assertFalse(isBangumiCollectType(99))
@@ -104,67 +95,6 @@ class PlayStatusMappingTest {
         )
     }
 
-    @Test(expected = IllegalArgumentException::class)
-    fun writeHikarinagiStatusRejectsInvalidStatus() {
-        PlayStatusService.writeHikarinagiStatus(
-            object : android.content.ContextWrapper(null) {},
-            "gal-123",
-            "INVALID",
-        )
-    }
-
-    @Test(expected = IllegalArgumentException::class)
-    fun writeHikarinagiStatusRejectsBlankId() {
-        PlayStatusService.writeHikarinagiStatus(
-            object : android.content.ContextWrapper(null) {},
-            "   ",
-            HikarinagiStatuses.GOING,
-        )
-    }
-
-    @Test
-    fun toPlayStatusErrorPreservesExplicitErrors() {
-        val ex = PlayStatusException(PlayStatusError.VNDB_TOKEN_PERMISSION)
-        assertEquals(PlayStatusError.VNDB_TOKEN_PERMISSION, ex.toPlayStatusError("TestTag"))
-        val hknEx = PlayStatusException(PlayStatusError.HIKARINAGI_TOKEN_PERMISSION)
-        assertEquals(PlayStatusError.HIKARINAGI_TOKEN_PERMISSION, hknEx.toPlayStatusError("TestTag"))
-    }
-
-    @Test
-    fun diagnosticMappingIgnoresCancellationSessionChangesAndMissingAuth() {
-        assertNull(PlayStatusService.diagnosticFailureCode(CancellationException("cancelled")))
-        assertNull(PlayStatusService.diagnosticFailureCode(IllegalArgumentException("invalid input")))
-        for (error in listOf(
-            PlayStatusError.AUTH_SESSION_CHANGED,
-            PlayStatusError.BANGUMI_AUTH_MISSING,
-            PlayStatusError.HIKARINAGI_AUTH_MISSING,
-            PlayStatusError.NEXTMOE_AUTH_MISSING,
-            PlayStatusError.VNDB_AUTH_MISSING,
-        )) {
-            val failure = PlayStatusException(error)
-            assertFalse(failure.diagnosticOwnedByAuth)
-            assertNull(PlayStatusService.diagnosticFailureCode(failure))
-        }
-        assertEquals("FAILED", PlayStatusService.diagnosticFailureCode(java.io.IOException("transport")))
-    }
-
-    @Test
-    fun statusOwnedExceptionsKeepErrorDetailAndDiagnosticByDefault() {
-        for (error in listOf(
-            PlayStatusError.BANGUMI_TOKEN_EXPIRED,
-            PlayStatusError.HIKARINAGI_TOKEN_EXPIRED,
-            PlayStatusError.NEXTMOE_TOKEN_EXPIRED,
-            PlayStatusError.VNDB_NETWORK,
-        )) {
-            val failure = PlayStatusException(error, "status=401")
-            assertEquals(error, failure.error)
-            assertEquals("status=401", failure.message)
-            assertEquals(error.name, PlayStatusException(error).message)
-            assertFalse(failure.diagnosticOwnedByAuth)
-            assertEquals(error.name, PlayStatusService.diagnosticFailureCode(failure))
-        }
-    }
-
     @Test
     fun bangumiStatusToErrorDistinguishesExpiredPermissionAndNetwork() {
         // 与同文件 VNDB / Hikarinagi 的既有分档对齐：401=失效、403=权限不足专列
@@ -188,12 +118,6 @@ class PlayStatusMappingTest {
     }
 
     @Test
-    fun hikarinagiTokenRefreshFailureGradesByNeedsReauth() {
-        assertEquals(PlayStatusError.HIKARINAGI_TOKEN_EXPIRED, hikarinagiTokenRefreshFailureToError(true))
-        assertEquals(PlayStatusError.HIKARINAGI_NETWORK, hikarinagiTokenRefreshFailureToError(false))
-    }
-
-    @Test
     fun bangumiTokenRefreshFailureGradesConfigMissingAsReauth() {
         // 刷新配置缺失（OAuth 应用凭据未配置）：刷新不可能成功，按「需重新授权」档提示，
         // 不再误报网络档（刷新配置缺失按重授权档处置）
@@ -202,17 +126,6 @@ class PlayStatusMappingTest {
         assertEquals(PlayStatusError.BANGUMI_TOKEN_EXPIRED, bangumiTokenRefreshFailureToError(true, false))
         assertEquals(PlayStatusError.BANGUMI_TOKEN_EXPIRED, bangumiTokenRefreshFailureToError(true, true))
         assertEquals(PlayStatusError.BANGUMI_NETWORK, bangumiTokenRefreshFailureToError(false, false))
-    }
-
-    @Test
-    fun hikarinagiTokenRefreshFailureGradesConfigMissingAsReauth() {
-        // 刷新配置缺失（OAuth 应用凭据未配置）：与 Bangumi 侧同款，按「需重新授权」档提示，
-        // 不再误报网络档
-        assertEquals(PlayStatusError.HIKARINAGI_TOKEN_EXPIRED, hikarinagiTokenRefreshFailureToError(false, true))
-        // 与既有分档的组合行为保持不变
-        assertEquals(PlayStatusError.HIKARINAGI_TOKEN_EXPIRED, hikarinagiTokenRefreshFailureToError(true, false))
-        assertEquals(PlayStatusError.HIKARINAGI_TOKEN_EXPIRED, hikarinagiTokenRefreshFailureToError(true, true))
-        assertEquals(PlayStatusError.HIKARINAGI_NETWORK, hikarinagiTokenRefreshFailureToError(false, false))
     }
 
     @Test
@@ -344,19 +257,15 @@ class PlayStatusMappingTest {
         val unbindVndb = unbindSubjectTransform(AppSettingsStore.COVER_SOURCE_VNDB, game)
         assertEquals(null, unbindVndb?.vndbId)
         assertEquals("4154", unbindVndb?.bangumiId)
-        assertEquals("hkn1", unbindVndb?.hikarinagiId)
         assertEquals("刮削或绑定写入的共享标题", unbindVndb?.metadataTitle)
 
         val unbindBangumi = unbindSubjectTransform(AppSettingsStore.COVER_SOURCE_BANGUMI, game)
         assertEquals(null, unbindBangumi?.bangumiId)
         assertEquals("v17", unbindBangumi?.vndbId)
-        assertEquals("hkn1", unbindBangumi?.hikarinagiId)
         assertEquals("刮削或绑定写入的共享标题", unbindBangumi?.metadataTitle)
 
         // 解绑最后来源（其余两源已空）：metadataTitle 仍保留（与旧行为的唯一行为差异）
         val lastOne = game.copy(vndbId = null, bangumiId = null)
-        val unbindLast = unbindSubjectTransform(AppSettingsStore.COVER_SOURCE_HIKARINAGI, lastOne)
-        assertEquals(null, unbindLast?.hikarinagiId)
         assertEquals("刮削或绑定写入的共享标题", unbindLast?.metadataTitle)
     }
 
@@ -372,7 +281,6 @@ class PlayStatusMappingTest {
         )
         assertEquals(game, unbindSubjectTransform(AppSettingsStore.COVER_SOURCE_VNDB, game))
         assertEquals(game, unbindSubjectTransform(AppSettingsStore.COVER_SOURCE_BANGUMI, game))
-        assertEquals(game, unbindSubjectTransform(AppSettingsStore.COVER_SOURCE_HIKARINAGI, game))
     }
 
     @Test
@@ -423,26 +331,6 @@ class PlayStatusMappingTest {
     }
 
     @Test
-    fun bindTransformBindsNewIdAndTrimsTitle() {
-        // 新绑定：写入 trim 后的 id 与 trim 后的标题；标题空白时保留现有 metadataTitle（BK-42B
-        // 保守保留的自洽面：绑定路径同样不会把标题清空）
-        val game = ScanGame(
-            title = "文件名标题",
-            uri = "/games/bind",
-            engine = EngineType.KIRIKIRI,
-            launchTarget = "data.xp3",
-            metadataTitle = "既有标题",
-        )
-        val bound = bindSubjectTransform(AppSettingsStore.COVER_SOURCE_HIKARINAGI, " hkn-77 ", " 新标题 ", game)
-        assertEquals("hkn-77", bound?.hikarinagiId)
-        assertEquals("新标题", bound?.metadataTitle)
-
-        val boundBlankTitle = bindSubjectTransform(AppSettingsStore.COVER_SOURCE_HIKARINAGI, "hkn-88", "   ", game)
-        assertEquals("hkn-88", boundBlankTitle?.hikarinagiId)
-        assertEquals("既有标题", boundBlankTitle?.metadataTitle)
-    }
-
-    @Test
     fun bindTransformRejectsBlankIdAndUnknownSource() {
         val game = ScanGame(
             title = "标题",
@@ -453,61 +341,6 @@ class PlayStatusMappingTest {
         assertNull(bindSubjectTransform(AppSettingsStore.COVER_SOURCE_VNDB, "   ", "标题", game))
         assertNull(bindSubjectTransform("steam", "v17", "标题", game))
         assertNull(bindSubjectTransform("", "", null, game))
-    }
-
-    @Test
-    fun parseHikarinagiRateStatusHandlesUnratedNullDataAndErrors() {
-        val unratedNull = JSONObject().put("success", true).put("data", JSONObject.NULL)
-        assertEquals(
-            PlayStatusService.HikarinagiStatus(exists = false, status = null),
-            parseHikarinagiRateStatus(unratedNull),
-        )
-
-        val unratedMissing = JSONObject().put("success", true)
-        assertEquals(
-            PlayStatusService.HikarinagiStatus(exists = false, status = null),
-            parseHikarinagiRateStatus(unratedMissing),
-        )
-
-        val rated = JSONObject()
-            .put("success", true)
-            .put("data", JSONObject().put("status", HikarinagiStatuses.COMPLETED))
-        assertEquals(
-            PlayStatusService.HikarinagiStatus(exists = true, status = HikarinagiStatuses.COMPLETED),
-            parseHikarinagiRateStatus(rated),
-        )
-
-        val nullStatus = JSONObject()
-            .put("success", true)
-            .put("data", JSONObject().put("status", JSONObject.NULL))
-        assertEquals(
-            PlayStatusService.HikarinagiStatus(exists = true, status = null),
-            parseHikarinagiRateStatus(nullStatus),
-        )
-
-        val errNull = assertThrows(PlayStatusException::class.java) {
-            parseHikarinagiRateStatus(null)
-        }
-        assertEquals(PlayStatusError.HIKARINAGI_NETWORK, errNull.error)
-
-        val errFalse = assertThrows(PlayStatusException::class.java) {
-            parseHikarinagiRateStatus(JSONObject().put("success", false))
-        }
-        assertEquals(PlayStatusError.HIKARINAGI_NETWORK, errFalse.error)
-
-        val errInvalidData = assertThrows(PlayStatusException::class.java) {
-            parseHikarinagiRateStatus(JSONObject().put("success", true).put("data", "unexpected"))
-        }
-        assertEquals(PlayStatusError.HIKARINAGI_NETWORK, errInvalidData.error)
-    }
-
-    @Test
-    fun hikarinagiNonSuccessToErrorSeparates404FromNetwork() {
-        assertEquals(PlayStatusError.HIKARINAGI_SUBJECT_NOT_FOUND, hikarinagiNonSuccessToError(404))
-        assertEquals(PlayStatusError.HIKARINAGI_NETWORK, hikarinagiNonSuccessToError(400))
-        assertEquals(PlayStatusError.HIKARINAGI_NETWORK, hikarinagiNonSuccessToError(429))
-        assertEquals(PlayStatusError.HIKARINAGI_NETWORK, hikarinagiNonSuccessToError(500))
-        assertEquals(PlayStatusError.HIKARINAGI_NETWORK, hikarinagiNonSuccessToError(0))
     }
 
     @Test
@@ -631,12 +464,6 @@ class PlayStatusMappingTest {
                 bad.urlEncodePathSegment()
             }
         }
-    }
-
-    @Test
-    fun hikarinagiNonSuccessToErrorDistinguishesJson404FromNonJson404() {
-        assertEquals(PlayStatusError.HIKARINAGI_SUBJECT_NOT_FOUND, hikarinagiNonSuccessToError(404, hasJsonBody = true))
-        assertEquals(PlayStatusError.HIKARINAGI_NETWORK, hikarinagiNonSuccessToError(404, hasJsonBody = false))
     }
 
     @Test

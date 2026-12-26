@@ -1,8 +1,6 @@
 package com.tyranor.next.testing
 
 import com.tyranor.next.core.auth.BangumiAuthService
-import com.tyranor.next.core.auth.HikarinagiAuthService
-import com.tyranor.next.core.auth.HikarinagiAuthStore
 import com.tyranor.next.core.auth.NextMoeAuthService
 import com.tyranor.next.core.auth.SecureAuthStore
 import com.tyranor.next.core.cover.CoverImageCache
@@ -58,10 +56,6 @@ class AuthAndCoverTestStubsRule(
         BangumiAuthService.testRefreshHttpRoundTrip = null
         BangumiAuthService.testClientCredentials = null
         BangumiAuthService.resetForTest()
-        HikarinagiAuthService.testRefreshHttpRoundTrip = null
-        HikarinagiAuthService.testClientId = null
-        HikarinagiAuthService.resetForTest()
-        HikarinagiAuthStore.resetForTest()
         NextMoeAuthService.testRefreshHttpRoundTrip = null
         NextMoeAuthService.testTokenExchangeHttpRoundTrip = null
         NextMoeAuthService.testClientId = null

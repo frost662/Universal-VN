@@ -331,8 +331,6 @@
     <string name="game_votes">%1$d votes</string>
     <string name="game_use">Use</string>
     <string name="game_cover_source_disabled">Disabled in Scraping settings</string>
-    <string name="game_cover_source_requires_login">Authorize in Scraping settings first</string>
-    <string name="game_cover_source_hikarinagi_summary">Search Hikarinagi games with your authorized account</string>
     <string name="game_cover_source_bangumi_summary">Search Bangumi games</string>
     <string name="game_cover_source_steam_summary">Search games on Steam</string>
     <string name="game_cover_source_vndb_summary">Search visual novels on VNDB</string>
@@ -709,10 +707,6 @@
     <string name="cover_logout">Revoke authorization</string>
     <string name="cover_authorize">Authorize</string>
     <string name="cover_token">Token</string>
-    <string name="cover_hikarinagi_reauth_summary">Authorization expired. Re-authorize to search covers and sync play status</string>
-    <string name="cover_hikarinagi_secure_storage_summary">Secure storage unavailable. Re-authorize to search covers and sync play status</string>
-    <string name="cover_hikarinagi_authorized_summary">Authorized. Searches Chinese covers first and can sync play status</string>
-    <string name="cover_hikarinagi_guest_summary">Optional authorization. Skipped automatically when not authorized</string>
     <string name="cover_bangumi_summary">Not authorized. Supplements entry covers; authorize to sync play status</string>
     <string name="cover_bangumi_authorized_personal_summary">Authorized (personal token). Effective permissions follow the scopes selected at creation</string>
     <string name="cover_bangumi_authorized_write_summary">Authorized (read/write). Play status sync available</string>
@@ -873,20 +867,6 @@
     <string name="scan_n2system_unverified_title">%1$s · N2System (unverified, try launching)</string>
     <string name="scan_unnamed_directory">Unnamed folder</string>
 
-    <string name="auth_hikarinagi_client_id_missing">Hikarinagi Client ID is not configured</string>
-    <string name="auth_hikarinagi_no_browser">No browser available for Hikarinagi authorization</string>
-    <string name="auth_hikarinagi_launch_failed">Failed to start Hikarinagi authorization</string>
-    <string name="auth_hikarinagi_cancelled">Hikarinagi authorization was cancelled</string>
-    <string name="auth_hikarinagi_failed">Hikarinagi authorization failed</string>
-    <string name="auth_hikarinagi_invalid_response">Invalid Hikarinagi authorization response</string>
-    <string name="auth_hikarinagi_state_mismatch">Hikarinagi authorization state verification failed</string>
-    <string name="auth_hikarinagi_token_exchange_failed">Hikarinagi token exchange failed</string>
-    <string name="auth_hikarinagi_token_missing_fields">Hikarinagi token response is missing required fields</string>
-    <string name="auth_hikarinagi_success">Hikarinagi authorization succeeded</string>
-    <string name="auth_hikarinagi_expired">Hikarinagi authorization expired. Please re-authorize</string>
-    <string name="auth_hikarinagi_id_token_invalid_format">Invalid Hikarinagi ID token format</string>
-    <string name="auth_hikarinagi_id_token_nonce_failed">Hikarinagi ID token nonce verification failed</string>
-    <string name="auth_hikarinagi_id_token_parse_failed">Failed to parse Hikarinagi ID token</string>
 
     <string name="auth_nextmoe_client_id_missing">NextMoe Client ID is not configured</string>
     <string name="auth_nextmoe_no_browser">No browser available for NextMoe authorization</string>
@@ -940,9 +920,6 @@
     <string name="cover_error_source_disabled">This cover source is disabled in settings</string>
     <string name="cover_error_unknown">Failed to fetch game data</string>
     <string name="cover_error_save_failed">Could not save game data. Please try again.</string>
-    <string name="cover_error_hikarinagi_auth_missing">Hikarinagi is not authorized. Authorize in Scraping settings</string>
-    <string name="cover_error_hikarinagi_network">Hikarinagi search failed. Check your network connection</string>
-    <string name="cover_error_hikarinagi_retry">Hikarinagi search failed. Please try again later</string>
     <string name="cover_error_bangumi_network">Bangumi search failed. Check your network connection</string>
     <string name="cover_error_steam_network">Steam search failed. Check your network connection</string>
     <string name="cover_error_vndb_network">VNDB search failed. Check your network connection</string>
@@ -954,7 +931,6 @@
     <string name="game_play_status_public_hint">Writes appear on the site\'s public profile (VNDB built-in statuses have no private option). Confirm before writing</string>
     <string name="game_play_status_unbound">No entry bound. Tap to bind</string>
     <string name="game_play_status_not_listed">Not in the VNDB list</string>
-    <string name="game_play_status_hikarinagi_not_marked">Not marked on Hikarinagi</string>
     <string name="game_play_status_nextmoe_not_marked">Not marked on NextMoe</string>
     <string name="game_play_status_unknown_state">Unknown status</string>
     <string name="game_play_status_bangumi_not_collected">Not collected on Bangumi</string>
@@ -981,21 +957,12 @@
     <string name="play_status_vndb_finished">Finished</string>
     <string name="play_status_vndb_stalled">Stalled</string>
     <string name="play_status_vndb_dropped">Dropped</string>
-    <string name="play_status_hikarinagi_plan">Plan to play</string>
-    <string name="play_status_hikarinagi_completed">Completed</string>
-    <string name="play_status_hikarinagi_going">Playing</string>
-    <string name="play_status_hikarinagi_on_hold">On hold</string>
-    <string name="play_status_hikarinagi_dropped">Dropped</string>
     <string name="play_status_nextmoe_wish">Wishlist</string>
     <string name="play_status_nextmoe_doing">Playing</string>
     <string name="play_status_nextmoe_done">Completed</string>
     <string name="play_status_nextmoe_on_hold">On hold</string>
     <string name="play_status_nextmoe_dropped">Dropped</string>
 
-    <string name="play_error_hikarinagi_auth_missing">@string/cover_error_hikarinagi_auth_missing</string>
-    <string name="play_error_hikarinagi_token_permission">Hikarinagi lacks play status permissions. Re-authorize in Scraping settings</string>
-    <string name="play_error_hikarinagi_not_found">Hikarinagi entry not found or removed. Re-bind it and try again</string>
-    <string name="play_error_hikarinagi_network">Hikarinagi status operation failed. Check the network</string>
     <string name="play_error_bangumi_auth_missing">Bangumi is not authorized. Authorize in Scraping settings</string>
     <string name="play_error_bangumi_token_permission">Bangumi token lacks collection write permission. Create a token with write:collection and try again</string>
     <string name="play_error_bangumi_not_found">Bangumi entry not found or deleted. Re-bind it and try again</string>

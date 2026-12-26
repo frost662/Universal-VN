@@ -188,49 +188,4 @@ class AuthStatusPersistenceTest {
         )
     }
 
-    @Test
-    fun hikarinagiAuthStoreKeepsTokenAndAuthorizedStateOnMarkNeedsReauth() {
-        assertFalse(HikarinagiAuthStore.getStatus(context).authorized)
-
-        assertTrue(HikarinagiAuthStore.saveTokens(context, "hikari_access", "hikari_refresh", 88888888L))
-        HikarinagiAuthStore.saveUsername(context, "hikari_user")
-        val status = HikarinagiAuthStore.getStatus(context)
-        assertTrue(status.authorized)
-        assertFalse(status.needsReauth)
-        assertEquals("hikari_user", status.username)
-
-        HikarinagiAuthStore.markNeedsReauth(context, HikarinagiAuthError.EXPIRED.name)
-        val statusAfter = HikarinagiAuthStore.getStatus(context)
-        assertTrue("Hikarinagi markNeedsReauth must keep authorized state", statusAfter.authorized)
-        assertTrue(statusAfter.needsReauth)
-        assertEquals(HikarinagiAuthError.EXPIRED.name, statusAfter.lastError)
-        assertEquals("hikari_user", statusAfter.username)
-
-        // 权限缺失与令牌失效分位：读路径 403 走独立 permission_error 位，
-        // 不置 needsReauth —— 令牌过期后的自动刷新自愈不被锁死
-        val versionBeforeDenied = HikarinagiAuthStore.statusVersion.value
-        HikarinagiAuthStore.markPermissionDenied(context, HikarinagiAuthError.PERMISSION.name)
-        val statusDenied = HikarinagiAuthStore.getStatus(context)
-        assertTrue(statusDenied.authorized)
-        assertTrue(statusDenied.needsReauth)
-        assertTrue(statusDenied.permissionDenied)
-        assertEquals(HikarinagiAuthError.EXPIRED.name, statusDenied.lastError)
-
-        // markPermissionDenied 同值短路（与 markNeedsReauth 同款）：重复置位不再 bump
-        HikarinagiAuthStore.markPermissionDenied(context, HikarinagiAuthError.PERMISSION.name)
-        assertEquals(versionBeforeDenied + 1, HikarinagiAuthStore.statusVersion.value)
-
-        HikarinagiAuthStore.clearLastError(context)
-        HikarinagiAuthStore.clearPermissionError(context)
-        val statusRecovered = HikarinagiAuthStore.getStatus(context)
-        assertFalse(statusRecovered.needsReauth)
-        assertFalse(statusRecovered.permissionDenied)
-        assertEquals("", statusRecovered.lastError)
-
-        HikarinagiAuthStore.clear(context)
-        val cleared = HikarinagiAuthStore.getStatus(context)
-        assertFalse(cleared.authorized)
-        assertFalse(cleared.permissionDenied)
-        assertEquals("", cleared.username)
-    }
 }

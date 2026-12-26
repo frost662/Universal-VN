@@ -37,25 +37,6 @@ class AuthStatusLastErrorKindTest {
     }
 
     @Test
-    fun hikarinagiLastErrorKindResolvesExpiredAndNullsOthers() {
-        // 实际写点：last_error 仅承载 EXPIRED（PERMISSION 走独立 permission_error 位）
-        val expired = HikarinagiAuthStatus(true, true, false, 0L, lastError = HikarinagiAuthError.EXPIRED.name)
-        assertEquals(HikarinagiAuthError.EXPIRED, expired.lastErrorKind)
-
-        // 历史落盘值兼容：拆分前版本的 PERMISSION last_error 已由 getStatus 一次性归位，
-        // 残留值若被读到也按枚举还原（该值不再产生 needsReauth 语义冲突）
-        val legacyPermission = HikarinagiAuthStatus(true, true, false, 0L, lastError = HikarinagiAuthError.PERMISSION.name)
-        assertEquals(HikarinagiAuthError.PERMISSION, legacyPermission.lastErrorKind)
-
-        val secureError = HikarinagiAuthStatus(false, true, false, 0L, lastError = sentinel)
-        assertNull(secureError.lastErrorKind)
-        assertTrue(secureError.isSecureStorageError)
-        assertFalse(expired.isSecureStorageError)
-        assertNull(HikarinagiAuthStatus(false, true, false, 0L, lastError = "unknown_kind").lastErrorKind)
-        assertNull(HikarinagiAuthStatus(true, false, false, 0L, lastError = "").lastErrorKind)
-    }
-
-    @Test
     fun vndbLastErrorKindResolvesKnownNamesAndNullsForSentinel() {
         // 已知 name：TOKEN_INVALID（401）/ PERMISSION（403）
         val invalid = VndbAuthStatus(true, true, "u1", lastError = VndbAuthError.TOKEN_INVALID.name)

@@ -72,30 +72,6 @@ class AuthStoreBatchWriteTest {
     }
 
     @Test
-    fun hikarinagiSaveTokensAppliesSingleEditorBatch() {
-        // 首次访问触发 ensureMigrated 的迁移标记写入：先预热，再对增量计数
-        warmUp { HikarinagiAuthStore.saveTokens(context, "warmup_access", "warmup_refresh", 0L) }
-        val versionBefore = HikarinagiAuthStore.statusVersion.value
-        applyCount.set(0)
-
-        val ok = HikarinagiAuthStore.saveTokens(context, "hika_access", "hika_refresh", 4321L)
-
-        assertTrue(ok)
-        assertEquals(1, applyCount.get())
-        assertEquals("hika_access", storageSnapshot("hikarinagi_auth_secure")[SecureAuthStore.FIELD_ACCESS_TOKEN])
-        assertEquals("hika_refresh", storageSnapshot("hikarinagi_auth_secure")[SecureAuthStore.FIELD_REFRESH_TOKEN])
-        assertEquals("hika_access", HikarinagiAuthStore.getAccessToken(context))
-        assertEquals("hika_refresh", HikarinagiAuthStore.getRefreshToken(context))
-        assertEquals(4321L, HikarinagiAuthStore.getExpiresAtMillis(context))
-        assertFalse(HikarinagiAuthStore.getStatus(context).needsReauth)
-        assertEquals(versionBefore + 1, HikarinagiAuthStore.statusVersion.value)
-
-        HikarinagiAuthStore.clear(context)
-        assertFalse(storageSnapshot("hikarinagi_auth_secure").containsKey(SecureAuthStore.FIELD_ACCESS_TOKEN))
-        assertFalse(storageSnapshot("hikarinagi_auth_secure").containsKey(SecureAuthStore.FIELD_REFRESH_TOKEN))
-    }
-
-    @Test
     fun vndbSaveTokenAppliesSingleEditorBatch() {
         val versionBefore = VndbAuthStore.statusVersion.value
         applyCount.set(0)
@@ -131,21 +107,6 @@ class AuthStoreBatchWriteTest {
         assertEquals(9999L, BangumiAuthStore.getExpiresAtMillis(context))
         assertEquals(SecureAuthStore.SECURE_STORAGE_ERROR, BangumiAuthStore.getStatus(context).lastError)
         assertTrue(BangumiAuthStore.getStatus(context).needsReauth)
-    }
-
-    @Test
-    fun hikarinagiFailedEncryptionPreservesExistingTokensAndExpiry() {
-        warmUp { HikarinagiAuthStore.saveTokens(context, "old_hika_access", "old_hika_refresh", 8888L) }
-        SecureAuthStore.testForceEncryptFail = true
-
-        val ok = HikarinagiAuthStore.saveTokens(context, "new_hika_access", "new_hika_refresh", 4321L)
-
-        assertFalse(ok)
-        assertEquals("old_hika_access", HikarinagiAuthStore.getAccessToken(context))
-        assertEquals("old_hika_refresh", HikarinagiAuthStore.getRefreshToken(context))
-        assertEquals(8888L, HikarinagiAuthStore.getExpiresAtMillis(context))
-        assertEquals(SecureAuthStore.SECURE_STORAGE_ERROR, HikarinagiAuthStore.getStatus(context).lastError)
-        assertTrue(HikarinagiAuthStore.getStatus(context).needsReauth)
     }
 
     @Test
@@ -188,19 +149,6 @@ class AuthStoreBatchWriteTest {
         assertTrue(VndbAuthStore.savePermissionsIfTokenMatches(context, "vndb_tok_2", listOf("listread", "listwrite")))
         assertEquals(appliesBefore, applyCount.get())
         assertEquals(versionBefore, VndbAuthStore.statusVersion.value)
-    }
-
-    @Test
-    fun hikarinagiLegacyPermissionMigrationMovesToPermissionDeniedUnderLock() {
-        warmUp { HikarinagiAuthStore.saveTokens(context, "hika_a", "hika_r", 0L) }
-        SecureAuthStore.prefs(context).edit()
-            .putString(SecureAuthStore.FIELD_LAST_ERROR, HikarinagiAuthError.PERMISSION.name)
-            .apply()
-
-        val status = HikarinagiAuthStore.getStatus(context)
-        assertFalse(status.needsReauth)
-        assertTrue(status.permissionDenied)
-        assertEquals("", status.lastError)
     }
 
     @Test

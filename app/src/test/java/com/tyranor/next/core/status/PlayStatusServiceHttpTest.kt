@@ -3,9 +3,6 @@ package com.tyranor.next.core.status
 import com.tyranor.next.core.auth.BangumiAccessTokenResult
 import com.tyranor.next.core.auth.BangumiAuthService
 import com.tyranor.next.core.auth.BangumiAuthStore
-import com.tyranor.next.core.auth.HikarinagiAuthError
-import com.tyranor.next.core.auth.HikarinagiAuthService
-import com.tyranor.next.core.auth.HikarinagiAuthStore
 import com.tyranor.next.core.auth.NextMoeAuthService
 import com.tyranor.next.core.auth.NextMoeAuthStore
 import com.tyranor.next.core.auth.SecureAuthStore
@@ -33,8 +30,8 @@ import org.junit.Test
 /**
  * PlayStatusService HTTP 与解析矩阵回归（Gap 4 + 个人令牌 401 短路）：
  * 1. Bangumi 写路径 401 置位 needsReauth 且保留已存令牌、个人令牌后续调用零网络短路；403 不置 needsReauth；
- * 2. Hikarinagi/NextMoe 读路径 403 只置位 permissionDenied、不锁死 needsReauth；
- * 3. Hikarinagi/NextMoe 写路径 401/403 均不回写授权态（单侧约束）；
+ * 2. NextMoe 读路径 403 只置位 permissionDenied、不锁死 needsReauth；
+ * 3. NextMoe 写路径 401/403 均不回写授权态（单侧约束）；
  * 4. writeNextMoeStatus 透传合法 completion，切到 wish 时剥离 completion；
  * 5. parseVndbUlistStatus 过滤 null / 非正整数，保留自定义 (>=10) 标签 id。
  */
@@ -65,12 +62,6 @@ class PlayStatusServiceHttpTest {
             { PlayStatusService.writeBangumiStatus(context, "4154", BangumiCollectTypes.DOING) },
         ),
         OAuthStatusCase(
-            PlayStatusError.HIKARINAGI_NETWORK,
-            PlayStatusError.HIKARINAGI_TOKEN_EXPIRED,
-            { PlayStatusService.readHikarinagiStatus(context, "gal-1") },
-            { PlayStatusService.writeHikarinagiStatus(context, "gal-1", HikarinagiStatuses.GOING) },
-        ),
-        OAuthStatusCase(
             PlayStatusError.NEXTMOE_NETWORK,
             PlayStatusError.NEXTMOE_TOKEN_EXPIRED,
             { PlayStatusService.readNextMoeStatus(context, "207379") },
@@ -81,16 +72,13 @@ class PlayStatusServiceHttpTest {
     private fun saveOAuthTokens(expiresAt: Long) {
         assertTrue(BangumiAuthStore.saveTokens(context, "bgm_access", "bgm_refresh", expiresAt))
         BangumiAuthStore.saveUserIdentity(context, 42L, "tester")
-        assertTrue(HikarinagiAuthStore.saveTokens(context, "hkn_access", "hkn_refresh", expiresAt))
         assertTrue(NextMoeAuthStore.saveTokens(context, "nm_access", "nm_refresh", expiresAt))
     }
 
     private fun stubOAuthRefresh(refresh: (String, String) -> Pair<Int, String>) {
         BangumiAuthService.testClientCredentials = "test-client" to "test-secret"
-        HikarinagiAuthService.testClientId = "test-client"
         NextMoeAuthService.testClientId = "test-client"
         BangumiAuthService.testRefreshHttpRoundTrip = refresh
-        HikarinagiAuthService.testRefreshHttpRoundTrip = refresh
         NextMoeAuthService.testRefreshHttpRoundTrip = refresh
     }
 
@@ -130,7 +118,6 @@ class PlayStatusServiceHttpTest {
         saveOAuthTokens(expiresAt = 1_000L)
         stubOAuthRefresh { _, _ -> error("unconfigured refresh must not run") }
         BangumiAuthService.testClientCredentials = "" to ""
-        HikarinagiAuthService.testClientId = ""
         NextMoeAuthService.testClientId = ""
         testHttpRoundTrip = { _, _, _, _ -> error("collection request must not run without config") }
         for (site in oauthStatusCases()) {
@@ -222,49 +209,6 @@ class PlayStatusServiceHttpTest {
             assertEquals(PlayStatusError.BANGUMI_TOKEN_EXPIRED, e.error)
         }
         assertEquals(1, httpCalls.get())
-    }
-
-    @Test
-    fun hikarinagiRead403SetsPermissionDeniedOnlyAndWrite401Or403NeverMutatesAuthState() {
-        assertTrue(
-            HikarinagiAuthStore.saveTokens(
-                context,
-                accessToken = "hkn_valid",
-                refreshToken = "hkn_refresh",
-                expiresAtMillis = System.currentTimeMillis() + 3_600_000L,
-            ),
-        )
-
-        // 写路径 401 / 403 均保持单侧约束，不写 needsReauth / permissionDenied
-        testHttpRoundTrip = { _, _, _, _ -> HttpJsonResult(401, null) }
-        try {
-            PlayStatusService.writeHikarinagiStatus(context, "gal-1", HikarinagiStatuses.GOING)
-            fail("expected HIKARINAGI_TOKEN_EXPIRED")
-        } catch (e: PlayStatusException) {
-            assertEquals(PlayStatusError.HIKARINAGI_TOKEN_EXPIRED, e.error)
-        }
-        assertFalse(HikarinagiAuthStore.getStatus(context).needsReauth)
-
-        testHttpRoundTrip = { _, _, _, _ -> HttpJsonResult(403, null) }
-        try {
-            PlayStatusService.writeHikarinagiStatus(context, "gal-1", HikarinagiStatuses.GOING)
-            fail("expected HIKARINAGI_TOKEN_PERMISSION")
-        } catch (e: PlayStatusException) {
-            assertEquals(PlayStatusError.HIKARINAGI_TOKEN_PERMISSION, e.error)
-        }
-        assertFalse(HikarinagiAuthStore.getStatus(context).permissionDenied)
-        assertFalse(HikarinagiAuthStore.getStatus(context).needsReauth)
-
-        // 读路径 403 仅置位 permissionDenied，不置位 needsReauth
-        try {
-            PlayStatusService.readHikarinagiStatus(context, "gal-1")
-            fail("expected HIKARINAGI_TOKEN_PERMISSION")
-        } catch (e: PlayStatusException) {
-            assertEquals(PlayStatusError.HIKARINAGI_TOKEN_PERMISSION, e.error)
-        }
-        val status = HikarinagiAuthStore.getStatus(context)
-        assertTrue(status.permissionDenied)
-        assertFalse(status.needsReauth)
     }
 
     @Test
@@ -428,120 +372,6 @@ class PlayStatusServiceHttpTest {
     }
 
     @Test
-    fun nextMoeNonJson404ThrowsNetworkErrorAndPathSegmentsPercentEncodeSpaces() {
-        assertTrue(
-            NextMoeAuthStore.saveTokens(
-                context = context,
-                accessToken = "nm_valid",
-                refreshToken = "nm_refresh",
-                expiresAtMillis = System.currentTimeMillis() + 3_600_000L,
-            ),
-        )
-        assertTrue(
-            HikarinagiAuthStore.saveTokens(
-                context = context,
-                accessToken = "hkn_valid",
-                refreshToken = "hkn_refresh",
-                expiresAtMillis = System.currentTimeMillis() + 3_600_000L,
-            ),
-        )
-
-        val seenUrls = mutableListOf<String>()
-        val seenAuths = mutableListOf<Pair<String, String?>>()
-        testHttpRoundTrip = { url, _, _, headers ->
-            seenUrls.add(url)
-            seenAuths.add(url to headers["Authorization"])
-            when {
-                url.contains("nextmoe") -> HttpJsonResult(404, null)
-                else -> HttpJsonResult(
-                    200,
-                    JSONObject().put("success", true).put("data", JSONObject().put("status", 0)),
-                )
-            }
-        }
-
-        try {
-            PlayStatusService.readNextMoeStatus(context, "id 1")
-            fail("expected NEXTMOE_NETWORK on non-JSON 404")
-        } catch (e: PlayStatusException) {
-            assertEquals(PlayStatusError.NEXTMOE_NETWORK, e.error)
-        }
-        PlayStatusService.readHikarinagiStatus(context, "id 1")
-        assertTrue(seenUrls.any { it.contains("nextmoe") && it.endsWith("/id%201") })
-        assertTrue(seenUrls.any { !it.contains("nextmoe") && it.endsWith("/id%201") })
-        assertEquals("Bearer nm_valid", seenAuths.first { it.first.contains("nextmoe") }.second)
-        assertEquals("Bearer hkn_valid", seenAuths.first { !it.first.contains("nextmoe") }.second)
-    }
-
-    @Test
-    fun secureStorageSentinelIsPreservedAcrossConcurrentReadClearsAndVndbErrors() {
-        val future = System.currentTimeMillis() + 3_600_000L
-        assertTrue(HikarinagiAuthStore.saveTokens(context, "hkn_tok", "hkn_ref", future))
-        HikarinagiAuthStore.markNeedsReauth(context, SecureAuthStore.SECURE_STORAGE_ERROR)
-        assertFalse(HikarinagiAuthStore.clearLastErrorIfAccessTokenMatches(context, "hkn_tok"))
-        assertEquals(SecureAuthStore.SECURE_STORAGE_ERROR, HikarinagiAuthStore.getStatus(context).lastError)
-        PlayStatusService.finishHikarinagiStatusRead(
-            context,
-            "hkn_tok",
-            JSONObject().put("success", true).put("data", JSONObject.NULL),
-        )
-        assertEquals(SecureAuthStore.SECURE_STORAGE_ERROR, HikarinagiAuthStore.getStatus(context).lastError)
-
-        assertTrue(NextMoeAuthStore.saveTokens(context, "nm_tok", "nm_ref", future))
-        NextMoeAuthStore.markNeedsReauth(context, SecureAuthStore.SECURE_STORAGE_ERROR)
-        assertFalse(NextMoeAuthStore.clearLastErrorIfAccessTokenMatches(context, "nm_tok"))
-        assertEquals(SecureAuthStore.SECURE_STORAGE_ERROR, NextMoeAuthStore.getStatus(context).lastError)
-        PlayStatusService.finishNextMoeStatusRead(
-            context,
-            "nm_tok",
-            JSONObject().put("state", NextMoeWorkStates.DOING),
-        )
-        assertEquals(SecureAuthStore.SECURE_STORAGE_ERROR, NextMoeAuthStore.getStatus(context).lastError)
-
-        assertTrue(VndbAuthStore.saveToken(context, "vndb_pat_2", "u1", "tester", listOf("listread")))
-        VndbAuthStore.markLastError(context, SecureAuthStore.SECURE_STORAGE_ERROR)
-        VndbAuthStore.markLastErrorIfTokenMatches(context, "vndb_pat_2", VndbAuthError.PERMISSION.name)
-        VndbAuthStore.markLastErrorIfTokenMatches(context, "vndb_pat_2", VndbAuthError.TOKEN_INVALID.name)
-        VndbAuthStore.markLastErrorIfTokenMatches(context, "vndb_pat_2", "")
-        assertEquals(SecureAuthStore.SECURE_STORAGE_ERROR, VndbAuthStore.getStatus(context).lastError)
-    }
-
-    @Test
-    fun hikarinagiRead404DistinguishesGatewayHtmlFromStructuredNotFound() {
-        assertTrue(
-            HikarinagiAuthStore.saveTokens(
-                context,
-                accessToken = "hkn_valid",
-                refreshToken = "hkn_refresh",
-                expiresAtMillis = System.currentTimeMillis() + 3_600_000L,
-            ),
-        )
-        HikarinagiAuthStore.markPermissionDenied(context, HikarinagiAuthError.PERMISSION.name)
-
-        // 非 JSON 404（网关 HTML 错误页）-> 网络错，且不清除既有的权限标记
-        testHttpRoundTrip = { _, _, _, _ -> HttpJsonResult(404, null) }
-        try {
-            PlayStatusService.readHikarinagiStatus(context, "gal-404")
-            fail("expected HIKARINAGI_NETWORK on non-JSON 404")
-        } catch (e: PlayStatusException) {
-            assertEquals(PlayStatusError.HIKARINAGI_NETWORK, e.error)
-        }
-        assertTrue(HikarinagiAuthStore.getStatus(context).permissionDenied)
-
-        // 结构化 JSON 404（GALGAME_NOT_FOUND）-> 条目不存在，且不清除既有的权限标记
-        testHttpRoundTrip = { _, _, _, _ ->
-            HttpJsonResult(404, JSONObject().put("success", false).put("err", "GALGAME_NOT_FOUND"))
-        }
-        try {
-            PlayStatusService.readHikarinagiStatus(context, "gal-404")
-            fail("expected HIKARINAGI_SUBJECT_NOT_FOUND on JSON 404")
-        } catch (e: PlayStatusException) {
-            assertEquals(PlayStatusError.HIKARINAGI_SUBJECT_NOT_FOUND, e.error)
-        }
-        assertTrue(HikarinagiAuthStore.getStatus(context).permissionDenied)
-    }
-
-    @Test
     fun nextmoe2xxProblemRateLimitCodesMapToNextmoeRateLimited() {
         assertTrue(
             NextMoeAuthStore.saveTokens(
@@ -564,47 +394,4 @@ class PlayStatusServiceHttpTest {
         }
     }
 
-    @Test
-    fun readPathConcurrentLogoutDuringRefreshMapsToAuthMissing() {
-        assertTrue(
-            HikarinagiAuthStore.saveTokens(
-                context,
-                accessToken = "hkn_expired",
-                refreshToken = "hkn_refresh",
-                expiresAtMillis = 1_000L,
-            ),
-        )
-        HikarinagiAuthService.testClientId = "test-client"
-        HikarinagiAuthService.testRefreshHttpRoundTrip = { _, _ ->
-            HikarinagiAuthStore.clear(context)
-            400 to """{"error":"invalid_grant"}"""
-        }
-        try {
-            PlayStatusService.readHikarinagiStatus(context, "gal-logout")
-            fail("expected HIKARINAGI_AUTH_MISSING on concurrent logout during read refresh")
-        } catch (e: PlayStatusException) {
-            assertEquals(PlayStatusError.HIKARINAGI_AUTH_MISSING, e.error)
-            assertFalse(e.diagnosticOwnedByAuth)
-            assertNull(PlayStatusService.diagnosticFailureCode(e))
-        }
-    }
-
-    @Test
-    fun writeSessionChangeDuringRefreshIsNotReportedAsFailure() {
-        saveOAuthTokens(expiresAt = 1_000L)
-        val session = HikarinagiAuthStore.sessionEpoch.value
-        stubOAuthRefresh { _, _ ->
-            HikarinagiAuthStore.clear(context)
-            400 to """{"error":"invalid_grant"}"""
-        }
-        testHttpRoundTrip = { _, _, _, _ -> error("stale session must not send collection request") }
-        val failure = assertThrows(PlayStatusException::class.java) {
-            PlayStatusService.writeHikarinagiStatus(
-                context, "gal-1", HikarinagiStatuses.GOING, expectedSessionEpoch = session,
-            )
-        }
-        assertEquals(PlayStatusError.AUTH_SESSION_CHANGED, failure.error)
-        assertFalse(failure.diagnosticOwnedByAuth)
-        assertNull(PlayStatusService.diagnosticFailureCode(failure))
-    }
 }

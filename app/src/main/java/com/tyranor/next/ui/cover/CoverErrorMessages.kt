@@ -12,10 +12,6 @@ internal fun CoverErrorCode.coverErrorResource(): Int = when (this) {
     CoverErrorCode.SOURCE_DISABLED -> R.string.cover_error_source_disabled
     CoverErrorCode.UNKNOWN -> R.string.cover_error_unknown
     CoverErrorCode.SAVE_FAILED -> R.string.cover_error_save_failed
-    CoverErrorCode.HIKARINAGI_AUTH_MISSING -> R.string.cover_error_hikarinagi_auth_missing
-    CoverErrorCode.HIKARINAGI_AUTH_EXPIRED -> R.string.auth_hikarinagi_expired
-    CoverErrorCode.HIKARINAGI_NETWORK -> R.string.cover_error_hikarinagi_network
-    CoverErrorCode.HIKARINAGI_RETRY -> R.string.cover_error_hikarinagi_retry
     CoverErrorCode.BANGUMI_NETWORK -> R.string.cover_error_bangumi_network
     CoverErrorCode.STEAM_NETWORK -> R.string.cover_error_steam_network
     CoverErrorCode.VNDB_NETWORK -> R.string.cover_error_vndb_network

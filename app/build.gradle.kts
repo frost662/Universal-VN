@@ -125,7 +125,6 @@ val sharedEngineAssetNames = listOf(
     "__tyrano__.js",
     "__rpg__.js",
 )
-val hikarinagiClientId = configValue("HIKARINAGI_CLIENT_ID")
 val bangumiClientId = configValue("BANGUMI_CLIENT_ID")
 val bangumiClientSecret = configValue("BANGUMI_CLIENT_SECRET")
 val nextmoeClientId = configValue("NEXTMOE_CLIENT_ID")
@@ -427,7 +426,6 @@ android {
             "com.tyranor.next.releaseprobe.EthornellReleaseInstrumentation"
         else "androidx.test.runner.AndroidJUnitRunner"
         if (ethornellReleaseProbe) testProguardFiles("src/releaseProbe/proguard-rules.pro")
-        buildConfigField("String", "HIKARINAGI_CLIENT_ID", hikarinagiClientId.asBuildConfigString())
         buildConfigField("String", "BANGUMI_CLIENT_ID", bangumiClientId.asBuildConfigString())
         buildConfigField("String", "BANGUMI_CLIENT_SECRET", bangumiClientSecret.asBuildConfigString())
         buildConfigField("String", "NEXTMOE_CLIENT_ID", nextmoeClientId.asBuildConfigString())

@@ -148,7 +148,6 @@ class MainLibraryViewModel(application: Application) : AndroidViewModel(applicat
                 val bindingUnchanged = ScrapedBindingUnchanged(
                     vndb = live.vndb == update.vndbRevision,
                     bangumi = live.bangumi == update.bangumiRevision,
-                    hikarinagi = live.hikarinagi == update.hikarinagiRevision,
                     nextmoe = live.nextmoe == update.nextmoeRevision,
                 )
                 _uiState.update { MainLibraryStateReducer.applyScrapedGame(it, update.game, bindingUnchanged) }
@@ -591,7 +590,6 @@ private fun sameSearchTitles(first: List<ScanGame>, second: List<ScanGame>): Boo
 internal data class ScrapedBindingUnchanged(
     val vndb: Boolean = true,
     val bangumi: Boolean = true,
-    val hikarinagi: Boolean = true,
     val nextmoe: Boolean = true,
 )
 
@@ -724,7 +722,6 @@ internal object MainLibraryStateReducer {
                 titles = current.titles.withScraped(updated.titles.localized.filterValues { it.source == source }),
                 vndbId = resolvedId(AppSettingsStore.COVER_SOURCE_VNDB, current.vndbId, updated.vndbId),
                 bangumiId = resolvedId(AppSettingsStore.COVER_SOURCE_BANGUMI, current.bangumiId, updated.bangumiId),
-                hikarinagiId = resolvedId(AppSettingsStore.COVER_SOURCE_HIKARINAGI, current.hikarinagiId, updated.hikarinagiId),
                 nextmoeId = resolvedId(AppSettingsStore.COVER_SOURCE_NEXTMOE, current.nextmoeId, updated.nextmoeId),
                 metadataTitle = updated.metadataTitle?.takeIf { it.isNotBlank() } ?: current.metadataTitle,
             )
@@ -785,8 +782,6 @@ internal object MainLibraryStateReducer {
                     current.copy(vndbId = updated.vndbId, metadataTitle = effectiveMetadataTitle)
                 AppSettingsStore.COVER_SOURCE_BANGUMI ->
                     current.copy(bangumiId = updated.bangumiId, metadataTitle = effectiveMetadataTitle)
-                AppSettingsStore.COVER_SOURCE_HIKARINAGI ->
-                    current.copy(hikarinagiId = updated.hikarinagiId, metadataTitle = effectiveMetadataTitle)
                 AppSettingsStore.COVER_SOURCE_NEXTMOE ->
                     current.copy(nextmoeId = updated.nextmoeId, metadataTitle = effectiveMetadataTitle)
                 else -> current
@@ -813,7 +808,7 @@ internal object MainLibraryStateReducer {
     ): MainLibraryUiState {
         fun mergeScraped(current: ScanGame): ScanGame {
             if (current.uri != updated.uri) return current
-            val acceptTitles = bindingUnchanged.vndb && bindingUnchanged.bangumi && bindingUnchanged.hikarinagi &&
+            val acceptTitles = bindingUnchanged.vndb && bindingUnchanged.bangumi &&
                 bindingUnchanged.nextmoe && current.title == updated.title
             return current.copy(
                 titles = if (acceptTitles) current.titles.withScraped(updated.titles.localized) else current.titles,
@@ -823,7 +818,6 @@ internal object MainLibraryStateReducer {
                 // 来源不得把迟到的刮削值重新填回（DB 侧护栏见 core/cover mergeScrapedCover）
                 vndbId = current.vndbId?.takeIf { it.isNotBlank() } ?: updated.vndbId.takeIf { bindingUnchanged.vndb },
                 bangumiId = current.bangumiId?.takeIf { it.isNotBlank() } ?: updated.bangumiId.takeIf { bindingUnchanged.bangumi },
-                hikarinagiId = current.hikarinagiId?.takeIf { it.isNotBlank() } ?: updated.hikarinagiId.takeIf { bindingUnchanged.hikarinagi },
                 nextmoeId = current.nextmoeId?.takeIf { it.isNotBlank() } ?: updated.nextmoeId.takeIf { bindingUnchanged.nextmoe },
                 metadataTitle = current.metadataTitle?.takeIf { it.isNotBlank() } ?: updated.metadataTitle,
             )

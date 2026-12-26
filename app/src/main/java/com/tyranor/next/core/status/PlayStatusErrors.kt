@@ -19,20 +19,6 @@ import android.util.Log
  * 直接引用 `play_error_*` 键，不为授权域另设同义键（复制文案会引入双源漂移；「缺少游玩状态权限」出现在授权上下文语义准确）。
  */
 enum class PlayStatusError {
-    /** Hikarinagi OAuth 未登录。 */
-    HIKARINAGI_AUTH_MISSING,
-
-    /** Hikarinagi 令牌已失效或刷新失败，需重新授权。 */
-    HIKARINAGI_TOKEN_EXPIRED,
-
-    /** Hikarinagi 端点返回 403：缺少游玩状态权限或账号受限。 */
-    HIKARINAGI_TOKEN_PERMISSION,
-
-    /** Hikarinagi 端点返回 404（如 GALGAME_NOT_FOUND）：绑定条目不存在或已删除。 */
-    HIKARINAGI_SUBJECT_NOT_FOUND,
-
-    HIKARINAGI_NETWORK,
-
     /** Bangumi OAuth 凭证未配置或用户未登录。 */
     BANGUMI_AUTH_MISSING,
 
