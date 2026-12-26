@@ -100,68 +100,84 @@
         </provider>
 
         <activity
+            android:screenOrientation="landscape"
             android:name=".ui.archive.ArchiveUnpackActivity"
             android:exported="false"
             android:configChanges="uiMode|orientation|screenSize|smallestScreenSize|screenLayout|density|keyboardHidden" />
         <activity
+            android:screenOrientation="landscape"
             android:name=".ui.save.SaveManagementActivity"
             android:exported="false"
             android:configChanges="uiMode|orientation|screenSize|smallestScreenSize|screenLayout|density|keyboardHidden" />
-        <activity android:name=".ui.save.WebDavSettingsActivity" android:exported="false" android:configChanges="uiMode|orientation|screenSize|smallestScreenSize|screenLayout|density|keyboardHidden" />
+        <activity android:screenOrientation="landscape"
+            android:name=".ui.save.WebDavSettingsActivity" android:exported="false" android:configChanges="uiMode|orientation|screenSize|smallestScreenSize|screenLayout|density|keyboardHidden" />
         <receiver android:name=".core.game.save.sync.SaveSyncExitReceiver" android:exported="false" />
         <receiver android:name=".ui.game.GameShortcutResultReceiver" android:exported="false" />
         <!-- 桌面快捷方式回跳蹦床：exported=true 为桌面 Launcher 跨进程显式启动所必需，勿改回 false（见 GameShortcutActivity KDoc） -->
         <activity
+            android:screenOrientation="landscape"
             android:name=".ui.game.GameShortcutActivity"
             android:excludeFromRecents="true"
             android:exported="true"
             android:noHistory="true"
             android:theme="@style/Theme.TyranorNext.Translucent" />
         <activity
+            android:screenOrientation="landscape"
             android:name=".ui.patch.KrkrOnlinePatchActivity"
             android:exported="false"
             android:configChanges="uiMode|orientation|screenSize|smallestScreenSize|screenLayout|density|keyboardHidden" />
         <activity
+            android:screenOrientation="landscape"
             android:name=".ui.patch.GamePatchActivity"
             android:exported="false"
             android:configChanges="uiMode|orientation|screenSize|smallestScreenSize|screenLayout|density|keyboardHidden" />
         <activity
+            android:screenOrientation="landscape"
             android:name=".ui.settings.EngineSettingsActivity"
             android:exported="false"
             android:configChanges="uiMode|orientation|screenSize|smallestScreenSize|screenLayout|density|keyboardHidden" />
         <activity
+            android:screenOrientation="landscape"
             android:name=".ui.settings.KrkrWgpu3KernelActivity"
             android:exported="false"
             android:configChanges="uiMode|orientation|screenSize|smallestScreenSize|screenLayout|density|keyboardHidden" />
         <activity
+            android:screenOrientation="landscape"
             android:name=".ui.game.NotesShareActivity"
             android:exported="false"
             android:configChanges="uiMode|orientation|screenSize|smallestScreenSize|screenLayout|density|keyboardHidden" />
         <activity
+            android:screenOrientation="landscape"
             android:name=".ui.settings.AboutAppActivity"
             android:exported="false"
             android:configChanges="uiMode|orientation|screenSize|smallestScreenSize|screenLayout|density|keyboardHidden" />
         <activity
+            android:screenOrientation="landscape"
             android:name=".ui.settings.DiagnosticsActivity"
             android:exported="false"
             android:configChanges="uiMode|orientation|screenSize|smallestScreenSize|screenLayout|density|keyboardHidden" />
         <activity
+            android:screenOrientation="landscape"
             android:name=".ui.dossier.GameDossierActivity"
             android:exported="false"
             android:configChanges="uiMode|orientation|screenSize|smallestScreenSize|screenLayout|density|keyboardHidden" />
         <activity
+            android:screenOrientation="landscape"
             android:name=".ui.runtime.EngineModuleManagementActivity"
             android:exported="false"
             android:configChanges="uiMode|orientation|screenSize|smallestScreenSize|screenLayout|density|keyboardHidden" />
         <activity
+            android:screenOrientation="landscape"
             android:name=".ui.settings.PerGameSettingsActivity"
             android:exported="false"
             android:configChanges="uiMode|orientation|screenSize|smallestScreenSize|screenLayout|density|keyboardHidden" />
         <activity
+            android:screenOrientation="landscape"
             android:name=".ui.settings.GamepadMapActivity"
             android:exported="false"
             android:configChanges="uiMode|orientation|screenSize|smallestScreenSize|screenLayout|density|keyboardHidden" />
         <activity
+            android:screenOrientation="landscape"
             android:name=".ui.settings.InputSettingsActivity"
             android:exported="false"
             android:configChanges="uiMode|orientation|screenSize|smallestScreenSize|screenLayout|density|keyboardHidden" />
@@ -170,21 +186,25 @@
         <activity
             android:name=".ui.settings.PadLayoutEditActivity"
             android:exported="false"
-            android:screenOrientation="sensorLandscape"
+            android:screenOrientation="landscape"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|smallestScreenSize|uiMode|density|fontScale|locale|layoutDirection" />
         <activity
+            android:screenOrientation="landscape"
             android:name=".ui.settings.AppSettingsActivity"
             android:exported="false"
             android:configChanges="uiMode|orientation|screenSize|smallestScreenSize|screenLayout|density|keyboardHidden" />
         <activity
+            android:screenOrientation="landscape"
             android:name=".ui.cover.CoverScraperSettingsActivity"
             android:exported="false"
             android:configChanges="uiMode|orientation|screenSize|smallestScreenSize|screenLayout|density|keyboardHidden" />
         <activity
+            android:screenOrientation="landscape"
             android:name=".ui.settings.PrivacySettingsActivity"
             android:exported="false"
             android:configChanges="uiMode|orientation|screenSize|smallestScreenSize|screenLayout|density|keyboardHidden" />
         <activity
+            android:screenOrientation="landscape"
             android:name=".ui.auth.BangumiOAuthCallbackActivity"
             android:exported="false"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|smallestScreenSize|uiMode|density|fontScale|locale|layoutDirection"
@@ -206,6 +226,7 @@
             </intent-filter>
         </activity>
         <activity
+            android:screenOrientation="landscape"
             android:name=".MainActivity"
             android:configChanges="uiMode|orientation|screenSize|smallestScreenSize|screenLayout|density|keyboardHidden"
             android:enableOnBackInvokedCallback="true"

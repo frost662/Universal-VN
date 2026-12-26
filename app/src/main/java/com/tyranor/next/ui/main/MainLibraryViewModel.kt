@@ -6,6 +6,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.tyranor.next.R
 import com.tyranor.next.core.cover.CoverScrapeTaskManager
+import com.tyranor.next.core.cover.VndbAutoMatch
 import com.tyranor.next.core.engine.EngineType
 import com.tyranor.next.core.game.cleanupDeletedGame
 import com.tyranor.next.core.game.storage.GameLibraryFacade
@@ -329,6 +330,8 @@ class MainLibraryViewModel(application: Application) : AndroidViewModel(applicat
                 }) { games ->
                     if (games.any { it.uri == game.uri }) games else games + game
                 }
+                // 手动添加的条目同样自动从 VNDB 补全信息
+                viewModelScope.launch { VndbAutoMatch.matchGames(appContext, listOf(game)) }
             } finally {
                 pendingAdds.remove(game.uri, generation)
             }
@@ -418,7 +421,13 @@ class MainLibraryViewModel(application: Application) : AndroidViewModel(applicat
             _uiState.update { it.copy(scanning = true) }
             enqueuePersistence(revision = revision, finishesScan = true) {
                 if (GameLibraryFacade.loadRoots(appContext).isNotEmpty()) {
+                    val knownUris = GameLibraryFacade.loadGames(appContext).mapTo(HashSet()) { it.uri }
                     val rescanned = EngineScanner.rescanLibrary(appContext)
+                    // 新发现的条目自动从 VNDB 补全信息（不阻塞扫描落库队列）
+                    val newGames = rescanned.filter { it.uri !in knownUris && it.vndbId.isNullOrBlank() }
+                    if (newGames.isNotEmpty()) {
+                        viewModelScope.launch { VndbAutoMatch.matchGames(appContext, newGames) }
+                    }
                     // 全量重扫会重建目录标题；在发布快照前重新核对宿主已确认的本地名称。
                     if (rescanned.any { it.engine == EngineType.SIGLUS }) SiglusTitleFeedback.import(appContext)
                     if (rescanned.any { it.engine == EngineType.XSYS35 }) Xs35TitleFeedback.import(appContext)

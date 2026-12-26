@@ -274,22 +274,25 @@ object CoverScraperService {
         candidate: CoverSearchCandidate,
         chosenTitles: TitleNames = emptyMap(),
         expectedGeneration: Long? = null,
+        /** false 时只绑定 id 与标题，保留条目现有封面（自动匹配对已有本地封面的条目使用）。 */
+        replaceCover: Boolean = true,
     ): ScanGame? {
         val downloadUrl = candidate.downloadUrl?.takeIf { it.isNotBlank() } ?: candidate.coverUrl
         val (snapshot, revisions) = GameLibraryFacade.loadGamesWithBindingRevisions(context, listOf(game))
         val existing = snapshot.singleOrNull() ?: return null
         val generation = revisions.getValue(game.uri).entryGeneration
         if (expectedGeneration != null && generation != expectedGeneration) return null
-        val cover = CoverImageCache.downloadForBinding(context, downloadUrl, game.uri, candidate.source)
+        val cover = if (!replaceCover) null else CoverImageCache.downloadForBinding(context, downloadUrl, game.uri, candidate.source)
             ?: if (candidate.source == AppSettingsStore.COVER_SOURCE_STEAM) {
                 candidate.id.toIntOrNull()?.let { SteamCoverSource.downloadSteamHeader(context, game, it) }
             } else null
-        if (cover == null) return null
+        if (replaceCover && cover == null) return null
         // 只查询玩家选中的作品。补查发生在库锁外，失败不能阻止已经下载好的封面落库。
         val refresh = !AppSettingsStore.onlyMissingTitles(context)
         val names = selectedTitles(context, existing, candidate, refresh)
         fun bind(current: ScanGame): ScanGame {
-            val bound = current.mergeCoverBind(candidate).copy(coverUri = cover, coverSource = candidate.source)
+            val merged = current.mergeCoverBind(candidate)
+            val bound = if (cover == null) merged else merged.copy(coverUri = cover, coverSource = candidate.source)
             if (names.isEmpty()) return bound
             val collection = TitleCollection(current, refresh)
             // 下载期间可能改名；仅接受仍属于所选作品、仍可写入的选项。

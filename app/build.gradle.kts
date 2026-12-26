@@ -131,7 +131,7 @@ val nextmoeClientId = configValue("NEXTMOE_CLIENT_ID")
 // 隔离构建可同时覆盖应用和桌面名称。未注入时仅桌面别名使用圣诞名称。
 val launcherLabel = configValue("TYRANOR_APP_LABEL")
 val christmasEventEnabled = providers.gradleProperty("CHRISTMAS_EVENT_ENABLED").get().toBooleanStrict()
-val tyranorApplicationId = configValue("TYRANOR_APPLICATION_ID").ifBlank { "com.tyranor.next" }
+val tyranorApplicationId = configValue("TYRANOR_APPLICATION_ID").ifBlank { "com.frost662.universalvn" }
 val webdavDeviceProbe = providers.gradleProperty("webdavDeviceProbe").orNull.let { value ->
     require(value == null || value == "true" || value == "false") { "webdavDeviceProbe must be true or false" }
     value == "true"
