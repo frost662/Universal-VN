@@ -1145,6 +1145,8 @@ object AppSettingsStore {
         when (style?.trim()?.lowercase()) {
             GAME_CARD_STYLE_HORIZONTAL -> GAME_CARD_STYLE_HORIZONTAL
             GAME_CARD_STYLE_WATERFALL -> GAME_CARD_STYLE_WATERFALL
+            // 历史值 "grid" 当时渲染的是瀑布流，升级后保持瀑布
+            "grid" -> GAME_CARD_STYLE_WATERFALL
             GAME_CARD_STYLE_GRID -> GAME_CARD_STYLE_GRID
             GAME_CARD_STYLE_COVER_FLOW -> GAME_CARD_STYLE_COVER_FLOW
             GAME_CARD_STYLE_SHELF -> GAME_CARD_STYLE_SHELF

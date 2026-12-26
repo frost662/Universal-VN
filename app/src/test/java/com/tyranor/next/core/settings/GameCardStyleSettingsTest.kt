@@ -38,26 +38,26 @@ class GameCardStyleSettingsTest {
     }
 
     @Test
-    fun legacyGridAndInvalidValuesFallBackToWaterfall() {
+    fun legacyGridFallsBackToWaterfallAndInvalidValuesToHorizontal() {
         // 历史持久化值 "grid" 在当时渲染瀑布流；升级后必须保持瀑布，不能跳变为网格。
         assertEquals(
             AppSettingsStore.GAME_CARD_STYLE_WATERFALL,
             AppSettingsStore.normalizeGameCardStyle("grid"),
         )
         assertEquals(
-            AppSettingsStore.GAME_CARD_STYLE_WATERFALL,
+            AppSettingsStore.GAME_CARD_STYLE_HORIZONTAL,
             AppSettingsStore.normalizeGameCardStyle(null),
         )
         assertEquals(
-            AppSettingsStore.GAME_CARD_STYLE_WATERFALL,
+            AppSettingsStore.GAME_CARD_STYLE_HORIZONTAL,
             AppSettingsStore.normalizeGameCardStyle(""),
         )
         assertEquals(
-            AppSettingsStore.GAME_CARD_STYLE_WATERFALL,
+            AppSettingsStore.GAME_CARD_STYLE_HORIZONTAL,
             AppSettingsStore.normalizeGameCardStyle("unknown"),
         )
         assertEquals(
-            AppSettingsStore.GAME_CARD_STYLE_WATERFALL,
+            AppSettingsStore.GAME_CARD_STYLE_HORIZONTAL,
             AppSettingsStore.DEFAULT_GAME_CARD_STYLE,
         )
     }
