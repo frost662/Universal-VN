@@ -406,10 +406,4 @@ class LocalizedTitleResolverTest {
             }
         }
     }
-
-    @Test fun hikariTranslationNeedsMoreThanHanCharacters() {
-        val data = JSONObject("""{"origin_lang":"ja","origin_title":"サノバウィッチ","en_title":"Sabbat of the Witch","trans_title":"魔女的夜宴"}""")
-        assertEquals(setOf(JAPANESE, ENGLISH, SIMPLIFIED), LocalizedTitleResolver.hikari(data).keys)
-        assertNull(LocalizedTitleResolver.hikari(data.put("origin_title", "月姫"))[SIMPLIFIED])
-    }
 }

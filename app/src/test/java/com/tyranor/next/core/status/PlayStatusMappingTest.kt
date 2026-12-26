@@ -266,6 +266,8 @@ class PlayStatusMappingTest {
 
         // 解绑最后来源（其余两源已空）：metadataTitle 仍保留（与旧行为的唯一行为差异）
         val lastOne = game.copy(vndbId = null, bangumiId = null)
+        val unbindLast = unbindSubjectTransform(AppSettingsStore.COVER_SOURCE_NEXTMOE, lastOne)
+        assertEquals(null, unbindLast?.nextmoeId)
         assertEquals("刮削或绑定写入的共享标题", unbindLast?.metadataTitle)
     }
 
